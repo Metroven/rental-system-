@@ -1,0 +1,186 @@
+import { Router } from 'express';
+import { Prisma, PropertyStatus, PropertyType } from '@prisma/client';
+import { z } from 'zod';
+import { prisma } from '../../config/prisma';
+import { env } from '../../config/env';
+import { uploadBuffer } from '../../config/cloudinary';
+import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
+import { upload } from '../../middleware/upload';
+import { asyncHandler } from '../../utils/asyncHandler';
+import { AppError } from '../../utils/AppError';
+import { getOwnedProperty } from '../../utils/ownership';
+
+const router = Router();
+
+const imagesCover = { orderBy: { isCover: 'desc' as const }, select: { id: true, url: true, isCover: true } };
+
+// ---------- validation ----------
+const propertySchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().min(10).max(4000),
+  type: z.nativeEnum(PropertyType),
+  rooms: z.coerce.number().int().min(1).max(50),
+  bathrooms: z.coerce.number().int().min(0).max(20).default(1),
+  rent: z.coerce.number().positive().max(1_000_000_000),
+  address: z.string().trim().min(3).max(200),
+  city: z.string().trim().min(2).max(80),
+  area: z.string().trim().min(2).max(80),
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});
+
+const num = z.coerce.number();
+const listSchema = z.object({
+  q: z.string().trim().optional(),
+  type: z.nativeEnum(PropertyType).optional(),
+  area: z.string().trim().optional(),
+  minPrice: num.optional(),
+  maxPrice: num.optional(),
+  rooms: num.int().optional(),
+  north: num.optional(), south: num.optional(), east: num.optional(), west: num.optional(),
+  page: num.int().min(1).default(1),
+  limit: num.int().min(1).max(50).default(20),
+});
+
+// ---------- GET /properties  (Nyumbani: search and list) ----------
+router.get('/', asyncHandler(async (req, res) => {
+  const f = listSchema.parse(req.query);
+  const where: Prisma.PropertyWhereInput = { status: 'AVAILABLE' };
+
+  if (f.q) {
+    where.OR = [
+      { title: { contains: f.q, mode: 'insensitive' } },
+      { area: { contains: f.q, mode: 'insensitive' } },
+      { city: { contains: f.q, mode: 'insensitive' } },
+      { address: { contains: f.q, mode: 'insensitive' } },
+    ];
+  }
+  if (f.type) where.type = f.type;
+  if (f.area) where.area = { contains: f.area, mode: 'insensitive' };
+  if (f.rooms) where.rooms = f.rooms;
+  if (f.minPrice !== undefined || f.maxPrice !== undefined) {
+    where.rent = { gte: f.minPrice, lte: f.maxPrice };
+  }
+  if (f.north !== undefined && f.south !== undefined && f.east !== undefined && f.west !== undefined) {
+    where.lat = { gte: f.south, lte: f.north };
+    where.lng = { gte: f.west, lte: f.east };
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.property.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (f.page - 1) * f.limit,
+      take: f.limit,
+      select: {
+        id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true,
+        lat: true, lng: true, status: true, createdAt: true,
+        images: { ...imagesCover, take: 1 },
+      },
+    }),
+    prisma.property.count({ where }),
+  ]);
+
+  res.json({ items, total, page: f.page, pages: Math.ceil(total / f.limit) });
+}));
+
+// ---------- GET /properties/mine  (Nyumba Zangu) ----------
+router.get('/mine', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+  const items = await prisma.property.findMany({
+    where: { ownerId: req.user!.id },
+    orderBy: { createdAt: 'desc' },
+    include: { images: { ...imagesCover, take: 1 } },
+  });
+  res.json({ items });
+}));
+
+// ---------- GET /properties/:id  (Maelezo Nyumba) ----------
+router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
+  const property = await prisma.property.findUnique({
+    where: { id: req.params.id },
+    include: {
+      images: imagesCover,
+      owner: { select: { id: true, name: true, avatarUrl: true, phone: true } },
+    },
+  });
+  if (!property) throw new AppError(404, 'House not found');
+
+  const viewer = req.user;
+  const isOwnerOrAdmin = viewer && (viewer.role === 'ADMIN' || viewer.id === property.ownerId);
+  const visible = property.status === 'AVAILABLE' || property.status === 'RENTED';
+  if (!visible && !isOwnerOrAdmin) throw new AppError(404, 'House not found');
+
+  // Owner phone is shown only to logged-in users, to reduce spam.
+  const owner = viewer ? property.owner : { ...property.owner, phone: null };
+  const isSaved = viewer
+    ? Boolean(await prisma.favorite.findUnique({
+        where: { userId_propertyId: { userId: viewer.id, propertyId: property.id } },
+      }))
+    : false;
+
+  res.json({ property: { ...property, owner }, isSaved });
+}));
+
+// ---------- POST /properties  (Ongeza Nyumba -> Weka Nyumba) ----------
+router.post('/', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+  const data = propertySchema.parse(req.body);
+  const needsApproval = env.LISTING_MODERATION === 'true' && req.user!.role !== 'ADMIN';
+  const property = await prisma.property.create({
+    data: { ...data, ownerId: req.user!.id, status: needsApproval ? 'PENDING' : 'AVAILABLE' },
+  });
+  res.status(201).json({ property });
+}));
+
+// ---------- PUT / DELETE own house ----------
+router.put('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+  await getOwnedProperty(req, req.params.id);
+  const data = propertySchema.partial().parse(req.body);
+  const property = await prisma.property.update({ where: { id: req.params.id }, data });
+  res.json({ property });
+}));
+
+router.delete('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+  await getOwnedProperty(req, req.params.id);
+  await prisma.property.delete({ where: { id: req.params.id } });
+  res.json({ message: 'House deleted' });
+}));
+
+// ---------- photos ----------
+router.post('/:id/images', requireAuth, requireRole('OWNER', 'ADMIN'), upload.array('images', 8),
+  asyncHandler(async (req, res) => {
+    await getOwnedProperty(req, req.params.id);
+    const files = (req.files as Express.Multer.File[]) ?? [];
+    if (files.length === 0) throw new AppError(400, 'Choose at least one photo');
+
+    const hasCover = (await prisma.propertyImage.count({
+      where: { propertyId: req.params.id, isCover: true },
+    })) > 0;
+
+    const urls = await Promise.all(files.map((f) => uploadBuffer(f.buffer, 'taggi/properties')));
+    await prisma.propertyImage.createMany({
+      data: urls.map((url, i) => ({ propertyId: req.params.id, url, isCover: !hasCover && i === 0 })),
+    });
+    const images = await prisma.propertyImage.findMany({ where: { propertyId: req.params.id }, orderBy: { isCover: 'desc' } });
+    res.status(201).json({ images });
+  }));
+
+router.delete('/:id/images/:imageId', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+  await getOwnedProperty(req, req.params.id);
+  const image = await prisma.propertyImage.findFirst({ where: { id: req.params.imageId, propertyId: req.params.id } });
+  if (!image) throw new AppError(404, 'Photo not found');
+  await prisma.propertyImage.delete({ where: { id: image.id } });
+  if (image.isCover) {
+    const next = await prisma.propertyImage.findFirst({ where: { propertyId: req.params.id } });
+    if (next) await prisma.propertyImage.update({ where: { id: next.id }, data: { isCover: true } });
+  }
+  res.json({ message: 'Photo removed' });
+}));
+
+// ---------- admin moderation ----------
+router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(async (req, res) => {
+  const { status } = z.object({ status: z.nativeEnum(PropertyStatus) }).parse(req.body);
+  const property = await prisma.property.update({ where: { id: req.params.id }, data: { status } });
+  res.json({ property });
+}));
+
+export default router;

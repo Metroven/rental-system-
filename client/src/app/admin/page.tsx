@@ -1,0 +1,201 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { api, errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { tsh } from '@/lib/format';
+import { Key, useLang } from '@/lib/i18n';
+import { AdminProperty, AdminStats, AdminUser, Role } from '@/lib/types';
+import { inputCls } from '@/lib/ui';
+
+type Tab = 'overview' | 'listings' | 'users';
+const STATUSES = ['PENDING', 'AVAILABLE', 'RENTED', 'HIDDEN'] as const;
+const ROLES: Role[] = ['ADMIN', 'OWNER', 'CLIENT'];
+
+const statusColor: Record<string, string> = {
+  PENDING: 'bg-amber-100 text-amber-800',
+  AVAILABLE: 'bg-green-100 text-green-800',
+  RENTED: 'bg-blue-100 text-blue-800',
+  HIDDEN: 'bg-neutral-200 text-neutral-700',
+};
+
+export default function AdminPage() {
+  const { t } = useLang();
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('overview');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!loading && !user) router.replace('/login?next=/admin');
+  }, [loading, user, router]);
+
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (user.role !== 'ADMIN') return <main className="mx-auto max-w-sm px-6 pt-16 text-center text-neutral-600">{t('adminOnly')}</main>;
+
+  const tabBtn = (k: Tab, label: string) => (
+    <button key={k} onClick={() => setTab(k)}
+      className={`flex-1 rounded-full px-4 py-2 text-sm font-medium ${tab === k ? 'bg-black text-white' : 'text-neutral-600'}`}>
+      {label}
+    </button>
+  );
+
+  return (
+    <main className="mx-auto max-w-4xl px-5 pt-6">
+      <h1 className="text-2xl font-bold">{t('adminDashboard')}</h1>
+      <div className="mt-4 flex rounded-full bg-neutral-100 p-1">
+        {tabBtn('overview', t('overview'))}
+        {tabBtn('listings', t('listings'))}
+        {tabBtn('users', t('users'))}
+      </div>
+      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <div className="mt-5">
+        {tab === 'overview' && <Overview onError={setError} />}
+        {tab === 'listings' && <Listings onError={setError} />}
+        {tab === 'users' && <Users selfId={user.id} onError={setError} />}
+      </div>
+    </main>
+  );
+}
+
+// ---------------- Overview ----------------
+function Overview({ onError }: { onError: (m: string) => void }) {
+  const { t } = useLang();
+  const [s, setS] = useState<AdminStats | null>(null);
+  useEffect(() => {
+    api<AdminStats>('/admin/stats').then(setS).catch((e) => onError(errorMessage(e)));
+  }, [onError]);
+  if (!s) return <p className="py-10 text-center text-neutral-400">{t('loading')}</p>;
+
+  const cards: [Key, number][] = [
+    ['statUsers', s.users.total], ['statOwners', s.users.owners], ['statClients', s.users.clients],
+    ['statHouses', s.houses.total], ['statAvailable', s.houses.available], ['statPending', s.houses.pending],
+    ['statRented', s.houses.rented], ['statHidden', s.houses.hidden],
+    ['statInquiries', s.inquiries], ['statSaved', s.saved],
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {cards.map(([k, v]) => (
+        <div key={k} className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
+          <p className="text-3xl font-extrabold">{v}</p>
+          <p className="mt-1 text-sm text-neutral-500">{t(k)}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------- Listings ----------------
+function Listings({ onError }: { onError: (m: string) => void }) {
+  const { t } = useLang();
+  const [filter, setFilter] = useState<string>('');
+  const [items, setItems] = useState<AdminProperty[] | null>(null);
+
+  const load = useCallback(() => {
+    api<{ items: AdminProperty[] }>('/admin/properties' + (filter ? `?status=${filter}` : ''))
+      .then((r) => setItems(r.items))
+      .catch((e) => onError(errorMessage(e)));
+  }, [filter, onError]);
+  useEffect(() => { load(); }, [load]);
+
+  const setStatus = async (id: string, status: string) => {
+    try {
+      await api(`/properties/${id}/status`, { method: 'PATCH', body: { status } });
+      onError('');
+      load();
+    } catch (e) { onError(errorMessage(e)); }
+  };
+
+  const chip = (active: boolean) => `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-taggi text-black' : 'bg-neutral-100 text-neutral-600'}`;
+
+  return (
+    <div>
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        <button className={chip(filter === '')} onClick={() => setFilter('')}>{t('all')}</button>
+        {STATUSES.map((s) => <button key={s} className={chip(filter === s)} onClick={() => setFilter(s)}>{t(('st_' + s) as Key)}</button>)}
+      </div>
+      {items === null ? <p className="py-10 text-center text-neutral-400">{t('loading')}</p>
+        : items.length === 0 ? <p className="py-10 text-center text-neutral-400">{t('noResults')}</p>
+        : (
+          <div className="mt-2 space-y-3">
+            {items.map((p) => (
+              <div key={p.id} className="flex gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {p.images[0] && <img src={p.images[0].url} alt="" className="h-full w-full object-cover" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate font-semibold">{p.title}</p>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[p.status ?? ''] ?? ''}`}>{t(('st_' + p.status) as Key)}</span>
+                  </div>
+                  <p className="truncate text-sm text-neutral-500">{p.area} · {tsh(p.rent)} · {t('owner')}: {p.owner.name}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {p.status !== 'AVAILABLE' && (
+                      <button onClick={() => setStatus(p.id, 'AVAILABLE')} className="rounded-lg bg-taggi px-3 py-1.5 text-sm font-medium text-black">✓ {t('st_AVAILABLE')}</button>
+                    )}
+                    {p.status !== 'HIDDEN' && (
+                      <button onClick={() => setStatus(p.id, 'HIDDEN')} className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm">{t('st_HIDDEN')}</button>
+                    )}
+                    <select value={p.status} onChange={(e) => setStatus(p.id, e.target.value)} className="rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-sm">
+                      {STATUSES.map((s) => <option key={s} value={s}>{t(('st_' + s) as Key)}</option>)}
+                    </select>
+                    <Link href={`/properties/${p.id}`} className="text-sm underline">{t('view')}</Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+    </div>
+  );
+}
+
+// ---------------- Users ----------------
+function Users({ selfId, onError }: { selfId: string; onError: (m: string) => void }) {
+  const { t } = useLang();
+  const [q, setQ] = useState('');
+  const [items, setItems] = useState<AdminUser[] | null>(null);
+
+  const load = useCallback((query: string) => {
+    api<{ items: AdminUser[] }>('/admin/users' + (query ? `?q=${encodeURIComponent(query)}` : ''))
+      .then((r) => setItems(r.items))
+      .catch((e) => onError(errorMessage(e)));
+  }, [onError]);
+  useEffect(() => {
+    const timer = setTimeout(() => load(q.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [q, load]);
+
+  const setRole = async (id: string, role: Role) => {
+    try {
+      await api(`/admin/users/${id}/role`, { method: 'PATCH', body: { role } });
+      onError('');
+      load(q.trim());
+    } catch (e) { onError(errorMessage(e)); }
+  };
+
+  return (
+    <div>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchUsers')} className={inputCls} />
+      {items === null ? <p className="py-10 text-center text-neutral-400">{t('loading')}</p> : (
+        <div className="mt-3 space-y-2">
+          {items.map((u) => (
+            <div key={u.id} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm">
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{u.name} {u.id === selfId && <span className="text-xs font-normal text-neutral-400">({t('youLabel')})</span>}</p>
+                <p className="truncate text-sm text-neutral-500">{u.email}{u.phone ? ` · +${u.phone}` : ''}</p>
+                <p className="text-xs text-neutral-400">{t('housesCount')}: {u._count.properties}</p>
+              </div>
+              <select value={u.role} disabled={u.id === selfId} onChange={(e) => setRole(u.id, e.target.value as Role)}
+                className="shrink-0 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-sm disabled:opacity-50">
+                {ROLES.map((r) => <option key={r} value={r}>{t(('role_' + r) as Key)}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

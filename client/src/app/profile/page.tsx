@@ -1,0 +1,85 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { LangToggle } from '@/components/AppHeader';
+import PropertyCard from '@/components/PropertyCard';
+import { api, errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { useLang } from '@/lib/i18n';
+import { CardProperty } from '@/lib/types';
+import { btnGhost } from '@/lib/ui';
+
+export default function ProfilePage() {
+  const { t } = useLang();
+  const { user, loading, logout, refresh } = useAuth();
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [mine, setMine] = useState<CardProperty[]>([]);
+  const [saved, setSaved] = useState<CardProperty[]>([]);
+  const [error, setError] = useState('');
+
+  const isOwner = user?.role === 'OWNER' || user?.role === 'ADMIN';
+
+  useEffect(() => {
+    if (!loading && !user) router.replace('/login?next=/profile');
+  }, [loading, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    api<{ items: CardProperty[] }>('/favorites').then((r) => setSaved(r.items)).catch((e) => setError(errorMessage(e)));
+    if (isOwner) api<{ items: CardProperty[] }>('/properties/mine').then((r) => setMine(r.items)).catch((e) => setError(errorMessage(e)));
+  }, [user, isOwner]);
+
+  const uploadAvatar = async (file?: File) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('avatar', file);
+    try { await api('/users/me/avatar', { form: fd }); await refresh(); setError(''); }
+    catch (e) { setError(errorMessage(e)); }
+  };
+
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+
+  return (
+    <main className="mx-auto max-w-xl px-5 pt-5">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">{t('profile')}</h1>
+        <LangToggle />
+      </div>
+
+      <div className="mt-6 flex flex-col items-center">
+        <button onClick={() => fileRef.current?.click()} aria-label={t('changePhoto')}
+          className="h-24 w-24 overflow-hidden rounded-full bg-neutral-200 ring-4 ring-taggi/40">
+          {user.avatarUrl
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
+            : <span className="text-3xl font-bold text-neutral-500">{user.name.charAt(0).toUpperCase()}</span>}
+        </button>
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => uploadAvatar(e.target.files?.[0])} />
+        <p className="mt-3 text-xl font-bold">{user.name}</p>
+        {user.phone && <p className="text-sm text-neutral-500">+{user.phone}</p>}
+        <p className="text-sm text-neutral-500">{user.email}</p>
+      </div>
+
+      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      {isOwner && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-bold">{t('myHouses')}</h2>
+          {mine.length === 0
+            ? <p className="text-sm text-neutral-400">{t('noMyHouses')}</p>
+            : <div className="space-y-3">{mine.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-bold">{t('saved')}</h2>
+        {saved.length === 0
+          ? <p className="text-sm text-neutral-400">{t('noSavedHouses')}</p>
+          : <div className="space-y-3">{saved.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
+      </section>
+
+      <button className={btnGhost + ' mt-8'} onClick={async () => { await logout(); router.replace('/'); }}>{t('logout')}</button>
+    </main>
+  );
+}

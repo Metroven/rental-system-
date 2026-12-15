@@ -1,0 +1,108 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import ContactSheet from '@/components/ContactSheet';
+import PropertyMap from '@/components/PropertyMap';
+import { api, errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { tsh } from '@/lib/format';
+import { useLang } from '@/lib/i18n';
+import { PropertyDetail } from '@/lib/types';
+import { btnPrimary } from '@/lib/ui';
+
+export default function PropertyPage() {
+  const { id } = useParams<{ id: string }>();
+  const { t } = useLang();
+  const { user } = useAuth();
+  const router = useRouter();
+  const [property, setProperty] = useState<PropertyDetail | null>(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const [error, setError] = useState('');
+  const [active, setActive] = useState(0);
+  const [sheet, setSheet] = useState(false);
+
+  useEffect(() => {
+    api<{ property: PropertyDetail; isSaved: boolean }>('/properties/' + id)
+      .then((r) => { setProperty(r.property); setIsSaved(r.isSaved); })
+      .catch((e) => setError(errorMessage(e)));
+  }, [id, user?.id]);
+
+  const needLogin = () => router.push('/login?next=' + encodeURIComponent('/properties/' + id));
+
+  const toggleSave = async () => {
+    if (!user) return needLogin();
+    try {
+      await api('/favorites/' + id, { method: isSaved ? 'DELETE' : 'POST' });
+      setIsSaved(!isSaved);
+    } catch (e) { setError(errorMessage(e)); }
+  };
+
+  if (error && !property) return <main className="p-6 text-center text-red-600">{error}</main>;
+  if (!property) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+
+  const images = property.images;
+  const isOwn = user?.id === property.owner.id;
+
+  return (
+    <main className="mx-auto max-w-2xl pb-28">
+      <div className="relative aspect-[4/3] bg-neutral-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {images[active] && <img src={images[active].url} alt={property.title} className="h-full w-full object-cover" />}
+        <button onClick={() => router.back()} aria-label={t('back')}
+          className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <button onClick={toggleSave} aria-label={isSaved ? t('saved') : t('save')}
+          className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill={isSaved ? '#F9C80E' : 'none'} stroke={isSaved ? '#D9AB00' : 'currentColor'} strokeWidth="2" strokeLinejoin="round">
+            <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" />
+          </svg>
+        </button>
+      </div>
+
+      {images.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto px-4 pt-3">
+          {images.map((im, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={im.id} src={im.url} alt="" onClick={() => setActive(i)}
+              className={`h-14 w-14 shrink-0 cursor-pointer rounded-lg object-cover ${i === active ? 'ring-2 ring-taggi' : 'opacity-70'}`} />
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-4 px-5 pt-5">
+        <div>
+          <h1 className="text-2xl font-bold">{t(property.type)}</h1>
+          <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t('perMonth')}</span></p>
+          <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {property.area}, {property.city}</p>
+        </div>
+
+        <div>
+          <h2 className="mb-1 font-semibold">{t('description')}</h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-700">{property.description}</p>
+        </div>
+
+        <div>
+          <h2 className="mb-2 font-semibold">{t('mapTitle')}, {property.area}</h2>
+          <PropertyMap items={[property]} height={220} />
+          <a className="mt-2 inline-block text-sm text-neutral-600 underline" target="_blank" rel="noreferrer"
+            href={`https://www.google.com/maps/search/?api=1&query=${property.lat},${property.lng}`}>
+            Google Maps ↗
+          </a>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-100 bg-white p-4">
+        <div className="mx-auto max-w-2xl">
+          {isOwn ? (
+            <p className="py-3 text-center text-sm text-neutral-500">{t('yourHouse')}</p>
+          ) : (
+            <button className={btnPrimary} onClick={() => (user ? setSheet(true) : needLogin())}>{t('contactOwner')}</button>
+          )}
+        </div>
+      </div>
+
+      {sheet && <ContactSheet propertyId={property.id} title={property.title} ownerPhone={property.owner.phone} onClose={() => setSheet(false)} />}
+    </main>
+  );
+}

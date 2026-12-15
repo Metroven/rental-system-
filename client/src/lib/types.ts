@@ -1,0 +1,62 @@
+export type Role = 'ADMIN' | 'OWNER' | 'CLIENT';
+export type PropertyType = 'ROOM' | 'APARTMENT' | 'HOUSE';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  role: Role;
+}
+
+/** Minimum fields needed to draw a house card (home, saved, my houses). */
+export interface CardProperty {
+  id: string;
+  title: string;
+  type: PropertyType;
+  rooms: number;
+  rent: number;
+  area: string;
+  city: string;
+  status?: string;
+  images: { url: string }[];
+}
+
+export interface PropertySummary extends CardProperty {
+  lat: number;
+  lng: number;
+}
+
+export interface PropertyDetail extends PropertySummary {
+  description: string;
+  bathrooms: number;
+  address: string;
+  images: { id: string; url: string; isCover: boolean }[];
+  owner: { id: string; name: string; avatarUrl: string | null; phone: string | null };
+}
+
+export interface InquiryItem {
+  id: string;
+  message: string | null;
+  channel: 'APP' | 'CALL' | 'WHATSAPP';
+  createdAt: string;
+  property: { id: string; title: string };
+  user: { id: string; name: string; phone: string | null; email: string };
+}
+
+export interface AdminStats {
+  users: { total: number; admins: number; owners: number; clients: number };
+  houses: { total: number; available: number; pending: number; rented: number; hidden: number };
+  inquiries: number;
+  saved: number;
+}
+
+export interface AdminUser {
+  id: string; name: string; email: string; phone: string | null; role: Role; createdAt: string;
+  _count: { properties: number };
+}
+
+export interface AdminProperty extends CardProperty {
+  owner: { id: string; name: string };
+}

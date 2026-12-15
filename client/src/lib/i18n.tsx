@@ -1,0 +1,84 @@
+'use client';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+
+const sw = {
+  login: 'Ingia', loginTitle: 'Karibu tena', emailOrPhone: 'Barua pepe au simu', password: 'Nenosiri',
+  noAccount: 'Huna akaunti? Jisajili', haveAccount: 'Tayari una akaunti? Ingia', register: 'Jisajili',
+  name: 'Jina kamili', phone: 'Namba ya simu', email: 'Barua pepe', iAm: 'Mimi ni', roleClient: 'Mpangaji', roleOwner: 'Mmiliki',
+  home: 'Nyumbani', search: 'Tafuta eneo au nyumba', all: 'Zote', ROOM: 'Chumba', APARTMENT: 'Apartment', HOUSE: 'Nyumba',
+  list: 'Orodha', map: 'Ramani', noResults: 'Hakuna nyumba zilizopatikana', loading: 'Inapakia...',
+  details: 'Maelezo Nyumba', price: 'Bei', rooms: 'Vyumba', area: 'Eneo', description: 'Maelezo', mapTitle: 'Mapa',
+  contactOwner: 'Wasiliana na Mmiliki', callOwner: 'Piga simu', whatsapp: 'WhatsApp', sendMessage: 'Tuma ujumbe',
+  messagePlaceholder: 'Andika ujumbe kwa mmiliki...', send: 'Tuma', messageSent: 'Ujumbe umetumwa kwa mmiliki',
+  save: 'Hifadhi', saved: 'Imehifadhiwa', addHouse: 'Ongeza Nyumba', addPhotos: 'Ongeza picha', title: 'Kichwa cha tangazo',
+  type: 'Aina', bathrooms: 'Bafu', address: 'Anwani (hiari)', otherArea: 'Eneo lingine', chooseArea: 'Chagua eneo',
+  pinHint: 'Bonyeza kwenye ramani au buruta alama kuweka mahali', saveHouse: 'Weka Nyumba', saving: 'Inahifadhi...',
+  ownersOnly: 'Ni wamiliki tu wanaoweza kuongeza nyumba. Jisajili kama Mmiliki.', profile: 'Profaili', myHouses: 'Nyumba Zangu',
+  noSavedHouses: 'Hujahifadhi nyumba yoyote', noMyHouses: 'Hujaongeza nyumba bado', logout: 'Toka',
+  pending: 'Inasubiri idhini', rented: 'Imepangishwa', mapUnavailable: 'Ramani haipatikani. Weka NEXT_PUBLIC_GOOGLE_MAPS_KEY.',
+  back: 'Rudi', language: 'Lugha', changePhoto: 'Badilisha picha', continue: 'Endelea', loginRequired: 'Ingia kwanza ili kuendelea',
+  photosFailed: 'Nyumba imehifadhiwa, lakini picha hazikupakiwa', perMonth: 'kwa mwezi', yourHouse: 'Hii ni nyumba yako',
+  descPlaceholder: 'Maelezo mafupi (maji, umeme, usafiri...)', rentPlaceholder: 'Bei kwa mwezi (Tsh)',
+  inbox: 'Ujumbe', admin: 'Msimamizi', adminDashboard: 'Dashibodi ya Msimamizi', adminOnly: 'Ukurasa huu ni wa msimamizi tu',
+  overview: 'Muhtasari', listings: 'Matangazo', users: 'Watumiaji', searchUsers: 'Tafuta mtumiaji',
+  statUsers: 'Watumiaji', statOwners: 'Wamiliki', statClients: 'Wapangaji', statHouses: 'Nyumba zote', statAvailable: 'Zinapatikana',
+  statPending: 'Zinasubiri', statRented: 'Zimepangishwa', statHidden: 'Zimefichwa', statInquiries: 'Ujumbe uliotumwa', statSaved: 'Zilizohifadhiwa',
+  st_PENDING: 'Inasubiri', st_AVAILABLE: 'Inapatikana', st_RENTED: 'Imepangishwa', st_HIDDEN: 'Imefichwa',
+  role_ADMIN: 'Msimamizi', role_OWNER: 'Mmiliki', role_CLIENT: 'Mpangaji', owner: 'Mmiliki', housesCount: 'Nyumba',
+  noInquiries: 'Hakuna ujumbe bado', chAPP: 'Ujumbe', chCALL: 'Alipiga simu', chWHATSAPP: 'Alitumia WhatsApp', emailAction: 'Barua pepe',
+  view: 'Tazama', youLabel: 'Wewe',
+} as const;
+
+type Dict = Record<keyof typeof sw, string>;
+
+const en: Dict = {
+  login: 'Login', loginTitle: 'Welcome back', emailOrPhone: 'Email or phone', password: 'Password',
+  noAccount: 'No account? Sign up', haveAccount: 'Already have an account? Log in', register: 'Sign up',
+  name: 'Full name', phone: 'Phone number', email: 'Email', iAm: 'I am a', roleClient: 'Tenant', roleOwner: 'Owner',
+  home: 'Home', search: 'Search area or house', all: 'All', ROOM: 'Room', APARTMENT: 'Apartment', HOUSE: 'House',
+  list: 'List', map: 'Map', noResults: 'No houses found', loading: 'Loading...',
+  details: 'House details', price: 'Price', rooms: 'Rooms', area: 'Area', description: 'Description', mapTitle: 'Map',
+  contactOwner: 'Contact owner', callOwner: 'Call', whatsapp: 'WhatsApp', sendMessage: 'Send message',
+  messagePlaceholder: 'Write a message to the owner...', send: 'Send', messageSent: 'Message sent to the owner',
+  save: 'Save', saved: 'Saved', addHouse: 'Add house', addPhotos: 'Add photos', title: 'Listing title',
+  type: 'Type', bathrooms: 'Bathrooms', address: 'Address (optional)', otherArea: 'Other area', chooseArea: 'Choose area',
+  pinHint: 'Tap the map or drag the pin to set the location', saveHouse: 'Save house', saving: 'Saving...',
+  ownersOnly: 'Only owners can add houses. Sign up as an Owner.', profile: 'Profile', myHouses: 'My houses',
+  noSavedHouses: 'You have not saved any house', noMyHouses: 'You have not added any house yet', logout: 'Log out',
+  pending: 'Awaiting approval', rented: 'Rented', mapUnavailable: 'Map unavailable. Set NEXT_PUBLIC_GOOGLE_MAPS_KEY.',
+  back: 'Back', language: 'Language', changePhoto: 'Change photo', continue: 'Continue', loginRequired: 'Log in first to continue',
+  photosFailed: 'House saved, but the photos could not be uploaded', perMonth: 'per month', yourHouse: 'This is your house',
+  descPlaceholder: 'Short description (water, electricity, transport...)', rentPlaceholder: 'Rent per month (Tsh)',
+  inbox: 'Inbox', admin: 'Admin', adminDashboard: 'Admin dashboard', adminOnly: 'This page is for admins only',
+  overview: 'Overview', listings: 'Listings', users: 'Users', searchUsers: 'Search users',
+  statUsers: 'Users', statOwners: 'Owners', statClients: 'Tenants', statHouses: 'All houses', statAvailable: 'Available',
+  statPending: 'Pending', statRented: 'Rented', statHidden: 'Hidden', statInquiries: 'Inquiries sent', statSaved: 'Saved houses',
+  st_PENDING: 'Pending', st_AVAILABLE: 'Available', st_RENTED: 'Rented', st_HIDDEN: 'Hidden',
+  role_ADMIN: 'Admin', role_OWNER: 'Owner', role_CLIENT: 'Tenant', owner: 'Owner', housesCount: 'Houses',
+  noInquiries: 'No messages yet', chAPP: 'Message', chCALL: 'Called', chWHATSAPP: 'Used WhatsApp', emailAction: 'Email',
+  view: 'View', youLabel: 'You',
+};
+
+const dicts: Record<'sw' | 'en', Dict> = { sw, en };
+export type Lang = 'sw' | 'en';
+export type Key = keyof Dict;
+
+interface LangCtx { lang: Lang; setLang: (l: Lang) => void; t: (k: Key) => string }
+const Ctx = createContext<LangCtx>({ lang: 'sw', setLang: () => {}, t: (k) => k });
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>('sw');
+  useEffect(() => {
+    const saved = localStorage.getItem('taggi-lang');
+    if (saved === 'sw' || saved === 'en') setLangState(saved);
+  }, []);
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    localStorage.setItem('taggi-lang', l);
+    document.documentElement.lang = l;
+  }, []);
+  const t = useCallback((k: Key) => dicts[lang][k], [lang]);
+  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+}
+
+export const useLang = () => useContext(Ctx);

@@ -1,0 +1,89 @@
+import { Router } from 'express';
+import { PropertyStatus, Role } from '@prisma/client';
+import { z } from 'zod';
+import { prisma } from '../../config/prisma';
+import { requireAuth, requireRole } from '../../middleware/auth';
+import { asyncHandler } from '../../utils/asyncHandler';
+import { AppError } from '../../utils/AppError';
+
+const router = Router();
+router.use(requireAuth, requireRole('ADMIN'));
+
+// Dashboard numbers
+router.get('/stats', asyncHandler(async (_req, res) => {
+  const [
+    usersTotal, admins, owners, clients,
+    housesTotal, available, pending, rented, hidden,
+    inquiries, saved,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { role: 'ADMIN' } }),
+    prisma.user.count({ where: { role: 'OWNER' } }),
+    prisma.user.count({ where: { role: 'CLIENT' } }),
+    prisma.property.count(),
+    prisma.property.count({ where: { status: 'AVAILABLE' } }),
+    prisma.property.count({ where: { status: 'PENDING' } }),
+    prisma.property.count({ where: { status: 'RENTED' } }),
+    prisma.property.count({ where: { status: 'HIDDEN' } }),
+    prisma.inquiry.count(),
+    prisma.favorite.count(),
+  ]);
+  res.json({
+    users: { total: usersTotal, admins, owners, clients },
+    houses: { total: housesTotal, available, pending, rented, hidden },
+    inquiries,
+    saved,
+  });
+}));
+
+// All houses, any status (for approval and hiding)
+router.get('/properties', asyncHandler(async (req, res) => {
+  const { status } = z.object({ status: z.nativeEnum(PropertyStatus).optional() }).parse(req.query);
+  const items = await prisma.property.findMany({
+    where: status ? { status } : {},
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    select: {
+      id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true, status: true,
+      images: { orderBy: { isCover: 'desc' }, take: 1, select: { url: true } },
+      owner: { select: { id: true, name: true } },
+    },
+  });
+  res.json({ items });
+}));
+
+// Users
+router.get('/users', asyncHandler(async (req, res) => {
+  const { q } = z.object({ q: z.string().trim().optional() }).parse(req.query);
+  const items = await prisma.user.findMany({
+    where: q
+      ? {
+          OR: [
+            { name: { contains: q, mode: 'insensitive' } },
+            { email: { contains: q, mode: 'insensitive' } },
+            { phone: { contains: q } },
+          ],
+        }
+      : {},
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    select: {
+      id: true, name: true, email: true, phone: true, role: true, createdAt: true,
+      _count: { select: { properties: true } },
+    },
+  });
+  res.json({ items });
+}));
+
+router.patch('/users/:id/role', asyncHandler(async (req, res) => {
+  const { role } = z.object({ role: z.nativeEnum(Role) }).parse(req.body);
+  if (req.params.id === req.user!.id) throw new AppError(400, 'You cannot change your own role');
+  const user = await prisma.user.update({
+    where: { id: req.params.id },
+    data: { role },
+    select: { id: true, name: true, role: true },
+  });
+  res.json({ user });
+}));
+
+export default router;
