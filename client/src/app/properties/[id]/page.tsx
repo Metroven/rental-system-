@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import ContactSheet from '@/components/ContactSheet';
+import PhotoManager from '@/components/PhotoManager';
 import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -42,6 +43,7 @@ export default function PropertyPage() {
 
   const images = property.images;
   const isOwn = user?.id === property.owner.id;
+  const canEditPhotos = isOwn || user?.role === 'ADMIN';
 
   return (
     <main className="mx-auto max-w-2xl pb-28">
@@ -71,6 +73,11 @@ export default function PropertyPage() {
       )}
 
       <div className="space-y-4 px-5 pt-5">
+        {canEditPhotos && (
+          <PhotoManager propertyId={property.id} images={images}
+            onChange={(next) => { setProperty({ ...property, images: next }); setActive(0); }} />
+        )}
+
         <div>
           <h1 className="text-2xl font-bold">{t(property.type)}</h1>
           <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t('perMonth')}</span></p>

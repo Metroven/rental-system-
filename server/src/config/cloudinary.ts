@@ -27,3 +27,14 @@ export function uploadBuffer(buffer: Buffer, folder: string): Promise<string> {
     stream.end(buffer);
   });
 }
+
+/** Deletes an uploaded photo from Cloudinary. Other URLs (e.g. seed photos) are ignored. */
+export async function deleteByUrl(url: string): Promise<void> {
+  const match = url.match(/^https:\/\/res\.cloudinary\.com\/.+\/upload\/(?:v\d+\/)?(taggi\/.+)\.\w+$/);
+  if (!configured || !match) return;
+  try {
+    await cloudinary.uploader.destroy(match[1], { invalidate: true });
+  } catch (err) {
+    console.error('Could not delete photo from Cloudinary', err);
+  }
+}

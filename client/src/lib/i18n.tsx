@@ -27,6 +27,8 @@ const sw = {
   role_ADMIN: 'Msimamizi', role_OWNER: 'Mmiliki', role_CLIENT: 'Mpangaji', owner: 'Mmiliki', housesCount: 'Nyumba',
   noInquiries: 'Hakuna ujumbe bado', chAPP: 'Ujumbe', chCALL: 'Alipiga simu', chWHATSAPP: 'Alitumia WhatsApp', emailAction: 'Barua pepe',
   view: 'Tazama', youLabel: 'Wewe',
+  managePhotos: 'Picha za nyumba', deletePhoto: 'Futa picha', confirmDeletePhoto: 'Una uhakika unataka kufuta picha hii?',
+  maxPhotos: 'Mwisho ni picha 8 kwa kila nyumba', photoTooBig: 'Kila picha iwe chini ya MB 5',
 } as const;
 
 type Dict = Record<keyof typeof sw, string>;
@@ -57,6 +59,8 @@ const en: Dict = {
   role_ADMIN: 'Admin', role_OWNER: 'Owner', role_CLIENT: 'Tenant', owner: 'Owner', housesCount: 'Houses',
   noInquiries: 'No messages yet', chAPP: 'Message', chCALL: 'Called', chWHATSAPP: 'Used WhatsApp', emailAction: 'Email',
   view: 'View', youLabel: 'You',
+  managePhotos: 'House photos', deletePhoto: 'Delete photo', confirmDeletePhoto: 'Are you sure you want to delete this photo?',
+  maxPhotos: 'A house can have at most 8 photos', photoTooBig: 'Each photo must be under 5 MB',
 };
 
 const dicts: Record<'sw' | 'en', Dict> = { sw, en };

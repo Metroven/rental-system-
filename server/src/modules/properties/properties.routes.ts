@@ -3,7 +3,7 @@ import { Prisma, PropertyStatus, PropertyType } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { env } from '../../config/env';
-import { uploadBuffer } from '../../config/cloudinary';
+import { deleteByUrl, uploadBuffer } from '../../config/cloudinary';
 import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
@@ -152,6 +152,9 @@ router.post('/:id/images', requireAuth, requireRole('OWNER', 'ADMIN'), upload.ar
     const files = (req.files as Express.Multer.File[]) ?? [];
     if (files.length === 0) throw new AppError(400, 'Choose at least one photo');
 
+    const existing = await prisma.propertyImage.count({ where: { propertyId: req.params.id } });
+    if (existing + files.length > 8) throw new AppError(400, 'A house can have at most 8 photos');
+
     const hasCover = (await prisma.propertyImage.count({
       where: { propertyId: req.params.id, isCover: true },
     })) > 0;
@@ -169,6 +172,7 @@ router.delete('/:id/images/:imageId', requireAuth, requireRole('OWNER', 'ADMIN')
   const image = await prisma.propertyImage.findFirst({ where: { id: req.params.imageId, propertyId: req.params.id } });
   if (!image) throw new AppError(404, 'Photo not found');
   await prisma.propertyImage.delete({ where: { id: image.id } });
+  await deleteByUrl(image.url);
   if (image.isCover) {
     const next = await prisma.propertyImage.findFirst({ where: { propertyId: req.params.id } });
     if (next) await prisma.propertyImage.update({ where: { id: next.id }, data: { isCover: true } });
