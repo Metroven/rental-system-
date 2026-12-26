@@ -19,6 +19,9 @@ export default function HomePage() {
   const [type, setType] = useState<PropertyType | ''>('');
   const [region, setRegion] = useState('');
   const [area, setArea] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [rooms, setRooms] = useState('');
   const [view, setView] = useState<'list' | 'map'>('list');
   const [items, setItems] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +37,9 @@ export default function HomePage() {
         if (type) params.set('type', type);
         if (region) params.set('city', region);
         if (area) params.set('area', area);
+        if (minPrice) params.set('minPrice', minPrice);
+        if (maxPrice) params.set('maxPrice', maxPrice);
+        if (rooms) params.set('rooms', rooms);
         const r = await api<{ items: PropertySummary[] }>('/properties?' + params.toString());
         if (!cancelled) { setItems(r.items); setError(''); }
       } catch (e) {
@@ -43,7 +49,7 @@ export default function HomePage() {
       }
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [q, type, region, area]);
+  }, [q, type, region, area, minPrice, maxPrice, rooms]);
 
   const chip = (active: boolean) =>
     `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-taggi text-black' : 'bg-neutral-100 text-neutral-600'}`;
@@ -80,6 +86,17 @@ export default function HomePage() {
         {TYPES.map((x) => (
           <button key={x} className={chip(type === x)} onClick={() => setType(x)}>{t(x)}</button>
         ))}
+      </div>
+
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        <input value={minPrice} onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
+          placeholder={t('minPrice')} aria-label={t('minPrice')} className={inputCls} />
+        <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
+          placeholder={t('maxPrice')} aria-label={t('maxPrice')} className={inputCls} />
+        <select value={rooms} onChange={(e) => setRooms(e.target.value)} aria-label={t('rooms')} className={inputCls}>
+          <option value="">{t('rooms')}</option>
+          {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{t('rooms')}: {n}</option>)}
+        </select>
       </div>
 
       <div className="mt-5 flex items-center justify-between">

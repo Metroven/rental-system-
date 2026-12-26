@@ -60,3 +60,14 @@ export interface AdminUser {
 export interface AdminProperty extends CardProperty {
   owner: { id: string; name: string };
 }
+
+export type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface BookingItem {
+  id: string;
+  message: string | null;
+  moveInDate: string;
+  status: BookingStatus;
+  property: { id: string; title: string };
+  user: { id: string; name: string; phone: string | null; email: string };
+}

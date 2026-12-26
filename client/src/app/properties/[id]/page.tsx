@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import BookingSheet from '@/components/BookingSheet';
 import ContactSheet from '@/components/ContactSheet';
 import Gallery from '@/components/Gallery';
 import PhotoManager from '@/components/PhotoManager';
@@ -11,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
 import { PropertyDetail } from '@/lib/types';
-import { btnPrimary } from '@/lib/ui';
+import { btnGhost, btnPrimary } from '@/lib/ui';
 
 export default function PropertyPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +23,7 @@ export default function PropertyPage() {
   const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [booking, setBooking] = useState(false);
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
@@ -134,11 +136,15 @@ export default function PropertyPage() {
           ) : isRented ? (
             <p className="py-3 text-center text-sm text-neutral-500">{t('rented')}</p>
           ) : (
-            <button className={btnPrimary} onClick={() => (user ? setSheet(true) : needLogin())}>{t('contactOwner')}</button>
+            <div className="flex gap-2">
+              <button className={btnGhost} onClick={() => (user ? setSheet(true) : needLogin())}>{t('contactOwner')}</button>
+              <button className={btnPrimary} onClick={() => (user ? setBooking(true) : needLogin())}>{t('requestBooking')}</button>
+            </div>
           )}
         </div>
       </div>
 
+      {booking && <BookingSheet propertyId={property.id} onClose={() => setBooking(false)} />}
       {sheet && <ContactSheet propertyId={property.id} title={property.title} ownerPhone={property.owner.phone} onClose={() => setSheet(false)} />}
     </main>
   );

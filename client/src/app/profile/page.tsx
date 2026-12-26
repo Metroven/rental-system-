@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LangToggle } from '@/components/AppHeader';
 import PropertyCard from '@/components/PropertyCard';
@@ -62,6 +63,8 @@ export default function ProfilePage() {
       </div>
 
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <Link href="/bookings" className={btnGhost + ' mt-6 block'}>{t('bookings')}</Link>
 
       {isOwner && (
         <section className="mt-8">
