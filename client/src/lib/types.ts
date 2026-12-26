@@ -77,3 +77,18 @@ export interface BookingItem {
   property: { id: string; title: string };
   user: { id: string; name: string; phone: string | null; email: string };
 }
+
+export interface Payment {
+  id: string; month: string; amount: string; method: 'CASH' | 'MOBILE' | 'BANK'; paidOn: string; note: string | null;
+}
+
+export interface LeaseItem {
+  id: string;
+  startDate: string;
+  endDate: string;
+  monthlyRent: string;
+  status: 'ACTIVE' | 'ENDED';
+  property: { id: string; title: string; area: string; city: string; owner: { name: string } };
+  tenant: { id: string; name: string; phone: string | null };
+  payments: Payment[];
+}

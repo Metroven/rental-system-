@@ -17,3 +17,10 @@ h1, h2 { letter-spacing: -0.022em; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Printing a receipt prints only the receipt. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: fixed; left: 0; top: 0; width: 100%; padding: 24px; }
+}

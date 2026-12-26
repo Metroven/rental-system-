@@ -65,6 +65,7 @@ export default function ProfilePage() {
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <Link href="/bookings" className={btnGhost + ' mt-6 block'}>{t('bookings')}</Link>
+      <Link href="/leases" className={btnGhost + ' mt-2 block'}>{t('rentAndLeases')}</Link>
 
       {isOwner && (
         <section className="mt-8">

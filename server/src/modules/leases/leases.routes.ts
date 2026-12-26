@@ -1,0 +1,106 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../../config/prisma';
+import { requireAuth, requireRole } from '../../middleware/auth';
+import { asyncHandler } from '../../utils/asyncHandler';
+import { AppError } from '../../utils/AppError';
+import { getOwnedProperty } from '../../utils/ownership';
+
+const router = Router();
+router.use(requireAuth);
+const manager = requireRole('OWNER', 'ADMIN');
+
+const include = {
+  property: { select: { id: true, title: true, area: true, city: true, owner: { select: { name: true } } } },
+  tenant: { select: { id: true, name: true, phone: true } },
+  payments: { orderBy: { paidOn: 'desc' as const } },
+};
+
+router.get('/mine', asyncHandler(async (req, res) => {
+  const items = await prisma.lease.findMany({ where: { tenantId: req.user!.id }, orderBy: { createdAt: 'desc' }, include });
+  res.json({ items });
+}));
+
+router.get('/managed', manager, asyncHandler(async (req, res) => {
+  const where = req.user!.role === 'ADMIN' ? {} : { property: { ownerId: req.user!.id } };
+  const items = await prisma.lease.findMany({ where, orderBy: { createdAt: 'desc' }, include });
+  res.json({ items });
+}));
+
+// Only people who already contacted or requested this house can be made its tenant.
+const contacted = (propertyId: string) => ({
+  OR: [{ bookings: { some: { propertyId } } }, { inquiries: { some: { propertyId } } }],
+});
+
+router.get('/candidates', manager, asyncHandler(async (req, res) => {
+  const { propertyId } = z.object({ propertyId: z.string().uuid() }).parse(req.query);
+  await getOwnedProperty(req, propertyId);
+  const items = await prisma.user.findMany({ where: contacted(propertyId), select: { id: true, name: true, phone: true } });
+  res.json({ items });
+}));
+
+router.post('/', manager, asyncHandler(async (req, res) => {
+  const data = z.object({
+    propertyId: z.string().uuid(),
+    tenantId: z.string().uuid(),
+    startDate: z.coerce.date(),
+    endDate: z.coerce.date(),
+    monthlyRent: z.coerce.number().positive().max(1_000_000_000),
+  }).parse(req.body);
+  if (data.endDate <= data.startDate) throw new AppError(400, 'The end date must be after the start date');
+
+  const property = await getOwnedProperty(req, data.propertyId);
+  if (property.rentPeriod !== 'MONTHLY') throw new AppError(400, 'Leases are for monthly rentals only');
+  const tenant = await prisma.user.count({ where: { id: data.tenantId, ...contacted(property.id) } });
+  if (!tenant || data.tenantId === property.ownerId) throw new AppError(400, 'Choose a tenant who contacted you about this house');
+
+  const lease = await prisma.$transaction(async (tx) => {
+    if (await tx.lease.count({ where: { propertyId: property.id, status: 'ACTIVE' } })) {
+      throw new AppError(409, 'This house already has an active lease');
+    }
+    const created = await tx.lease.create({ data });
+    await tx.property.updateMany({ where: { id: property.id, status: 'AVAILABLE' }, data: { status: 'RENTED' } });
+    return created;
+  }, { isolationLevel: 'Serializable' });
+  res.status(201).json({ lease });
+}));
+
+/** Loads a lease and makes sure the current user owns the house (or is an admin). */
+async function ownLease(userId: string, role: string, id: string) {
+  const lease = await prisma.lease.findUnique({ where: { id }, include: { property: { select: { ownerId: true } } } });
+  if (!lease) throw new AppError(404, 'Lease not found');
+  if (role !== 'ADMIN' && lease.property.ownerId !== userId) throw new AppError(403, 'You do not have permission to do this');
+  return lease;
+}
+
+router.post('/:id/payments', manager, asyncHandler(async (req, res) => {
+  const data = z.object({
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    amount: z.coerce.number().positive().max(1_000_000_000),
+    method: z.enum(['CASH', 'MOBILE', 'BANK']),
+    paidOn: z.coerce.date(),
+    note: z.string().trim().max(200).optional(),
+  }).parse(req.body);
+  const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
+  const payment = await prisma.payment.create({ data: { ...data, leaseId: lease.id } });
+  res.status(201).json({ payment });
+}));
+
+// To correct a mistake
+router.delete('/:id/payments/:paymentId', manager, asyncHandler(async (req, res) => {
+  const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
+  await prisma.payment.deleteMany({ where: { id: req.params.paymentId, leaseId: lease.id } });
+  res.json({ message: 'Payment removed' });
+}));
+
+router.patch('/:id/end', manager, asyncHandler(async (req, res) => {
+  const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
+  const now = new Date();
+  await prisma.lease.update({
+    where: { id: lease.id },
+    data: { status: 'ENDED', endDate: lease.endDate > now ? now : lease.endDate },
+  });
+  res.json({ message: 'Lease ended' });
+}));
+
+export default router;

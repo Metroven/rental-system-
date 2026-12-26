@@ -146,6 +146,9 @@ router.put('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(asyn
 
 router.delete('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
   await getOwnedProperty(req, req.params.id);
+  if (await prisma.lease.count({ where: { propertyId: req.params.id } })) {
+    throw new AppError(409, 'This house has lease and payment records, so it cannot be deleted');
+  }
   const images = await prisma.propertyImage.findMany({ where: { propertyId: req.params.id }, select: { url: true } });
   await prisma.property.delete({ where: { id: req.params.id } });
   await Promise.all(images.map((i) => deleteByUrl(i.url)));

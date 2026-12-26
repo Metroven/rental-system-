@@ -173,6 +173,7 @@ model Lease {
 
   property Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   tenant   User      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payments Payment[]
 }
 
 model MaintenanceRequest {
@@ -187,4 +188,19 @@ model MaintenanceRequest {
 
   property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  leaseId   String
+  month     String // "YYYY-MM": the month the rent is for
+  amount    Decimal  @db.Decimal(12, 2)
+  method    String // CASH, MOBILE or BANK
+  paidOn    DateTime
+  note      String?
+  createdAt DateTime @default(now())
+
+  lease Lease @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+
+  @@index([leaseId])
 }
