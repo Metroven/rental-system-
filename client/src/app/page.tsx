@@ -5,6 +5,7 @@ import AppHeader from '@/components/AppHeader';
 import PropertyCard from '@/components/PropertyCard';
 import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
+import { REGIONS } from '@/lib/areas';
 import { useLang } from '@/lib/i18n';
 import { PropertySummary, PropertyType } from '@/lib/types';
 import { inputCls } from '@/lib/ui';
@@ -16,6 +17,8 @@ export default function HomePage() {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [type, setType] = useState<PropertyType | ''>('');
+  const [region, setRegion] = useState('');
+  const [area, setArea] = useState('');
   const [view, setView] = useState<'list' | 'map'>('list');
   const [items, setItems] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +32,8 @@ export default function HomePage() {
         const params = new URLSearchParams({ limit: '50' });
         if (q.trim()) params.set('q', q.trim());
         if (type) params.set('type', type);
+        if (region) params.set('city', region);
+        if (area) params.set('area', area);
         const r = await api<{ items: PropertySummary[] }>('/properties?' + params.toString());
         if (!cancelled) { setItems(r.items); setError(''); }
       } catch (e) {
@@ -38,10 +43,12 @@ export default function HomePage() {
       }
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [q, type]);
+  }, [q, type, region, area]);
 
   const chip = (active: boolean) =>
     `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-taggi text-black' : 'bg-neutral-100 text-neutral-600'}`;
+
+  const areas = REGIONS.find((x) => x.name === region)?.areas ?? [];
 
   return (
     <main className="mx-auto max-w-5xl px-4 pt-4">
@@ -55,6 +62,20 @@ export default function HomePage() {
       </div>
 
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <button className={chip(region === '')} onClick={() => { setRegion(''); setArea(''); }}>{t('allRegions')}</button>
+        {REGIONS.map((x) => (
+          <button key={x.name} className={chip(region === x.name)} onClick={() => { setRegion(x.name); setArea(''); }}>{x.name}</button>
+        ))}
+      </div>
+
+      {region && (
+        <select value={area} onChange={(e) => setArea(e.target.value)} aria-label={t('area')} className={inputCls + ' mt-2'}>
+          <option value="">{t('allAreas')}</option>
+          {areas.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+        </select>
+      )}
+
+      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
         <button className={chip(type === '')} onClick={() => setType('')}>{t('all')}</button>
         {TYPES.map((x) => (
           <button key={x} className={chip(type === x)} onClick={() => setType(x)}>{t(x)}</button>

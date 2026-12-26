@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import ContactSheet from '@/components/ContactSheet';
+import Gallery from '@/components/Gallery';
 import PhotoManager from '@/components/PhotoManager';
 import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
@@ -19,7 +21,7 @@ export default function PropertyPage() {
   const [property, setProperty] = useState<PropertyDetail | null>(null);
   const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState('');
-  const [active, setActive] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
@@ -43,13 +45,34 @@ export default function PropertyPage() {
 
   const images = property.images;
   const isOwn = user?.id === property.owner.id;
-  const canEditPhotos = isOwn || user?.role === 'ADMIN';
+  const canManage = isOwn || user?.role === 'ADMIN';
+  const isRented = property.status === 'RENTED';
+
+  const toggleRented = async () => {
+    const status = isRented ? 'AVAILABLE' : 'RENTED';
+    setBusy(true); setError('');
+    try {
+      await api(`/properties/${id}/availability`, { method: 'PATCH', body: { status } });
+      setProperty({ ...property, status });
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+
+  const deleteHouse = async () => {
+    if (!window.confirm(t('confirmDeleteHouse'))) return;
+    setBusy(true); setError('');
+    try {
+      await api('/properties/' + id, { method: 'DELETE' });
+      router.replace('/profile');
+    } catch (e) { setError(errorMessage(e)); setBusy(false); }
+  };
+
+  const actionCls = 'rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-medium disabled:opacity-60';
 
   return (
     <main className="mx-auto max-w-2xl pb-28">
-      <div className="relative aspect-[4/3] bg-neutral-100">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {images[active] && <img src={images[active].url} alt={property.title} className="h-full w-full object-cover" />}
+      <div className="relative">
+        <Gallery images={images} alt={property.title} />
         <button onClick={() => router.back()} aria-label={t('back')}
           className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
@@ -62,26 +85,31 @@ export default function PropertyPage() {
         </button>
       </div>
 
-      {images.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto px-4 pt-3">
-          {images.map((im, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={im.id} src={im.url} alt="" onClick={() => setActive(i)}
-              className={`h-14 w-14 shrink-0 cursor-pointer rounded-lg object-cover ${i === active ? 'ring-2 ring-taggi' : 'opacity-70'}`} />
-          ))}
-        </div>
-      )}
-
       <div className="space-y-4 px-5 pt-5">
-        {canEditPhotos && (
+        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+        {canManage && (
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/owner/properties/${property.id}/edit`} className={actionCls}>{t('editHouse')}</Link>
+            {(property.status === 'AVAILABLE' || isRented) && (
+              <button type="button" onClick={toggleRented} disabled={busy} className={actionCls}>
+                {isRented ? t('markAvailable') : t('markRented')}
+              </button>
+            )}
+            <button type="button" onClick={deleteHouse} disabled={busy} className={actionCls + ' text-red-600'}>{t('deleteHouse')}</button>
+          </div>
+        )}
+
+        {canManage && (
           <PhotoManager propertyId={property.id} images={images}
-            onChange={(next) => { setProperty({ ...property, images: next }); setActive(0); }} />
+            onChange={(next) => setProperty({ ...property, images: next })} />
         )}
 
         <div>
-          <h1 className="text-2xl font-bold">{t(property.type)}</h1>
+          <h1 className="text-2xl font-bold">{property.title}</h1>
+          {isRented && <span className="mt-1 inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">{t('rented')}</span>}
           <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t('perMonth')}</span></p>
-          <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {property.area}, {property.city}</p>
+          <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {t('bathrooms')} {property.bathrooms} · {property.area}, {property.city}</p>
         </div>
 
         <div>
@@ -103,6 +131,8 @@ export default function PropertyPage() {
         <div className="mx-auto max-w-2xl">
           {isOwn ? (
             <p className="py-3 text-center text-sm text-neutral-500">{t('yourHouse')}</p>
+          ) : isRented ? (
+            <p className="py-3 text-center text-sm text-neutral-500">{t('rented')}</p>
           ) : (
             <button className={btnPrimary} onClick={() => (user ? setSheet(true) : needLogin())}>{t('contactOwner')}</button>
           )}

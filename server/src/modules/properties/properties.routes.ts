@@ -34,6 +34,7 @@ const listSchema = z.object({
   q: z.string().trim().optional(),
   type: z.nativeEnum(PropertyType).optional(),
   area: z.string().trim().optional(),
+  city: z.string().trim().optional(),
   minPrice: num.optional(),
   maxPrice: num.optional(),
   rooms: num.int().optional(),
@@ -57,6 +58,7 @@ router.get('/', asyncHandler(async (req, res) => {
   }
   if (f.type) where.type = f.type;
   if (f.area) where.area = { contains: f.area, mode: 'insensitive' };
+  if (f.city) where.city = { equals: f.city, mode: 'insensitive' };
   if (f.rooms) where.rooms = f.rooms;
   if (f.minPrice !== undefined || f.maxPrice !== undefined) {
     where.rent = { gte: f.minPrice, lte: f.maxPrice };
@@ -141,8 +143,22 @@ router.put('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(asyn
 
 router.delete('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
   await getOwnedProperty(req, req.params.id);
+  const images = await prisma.propertyImage.findMany({ where: { propertyId: req.params.id }, select: { url: true } });
   await prisma.property.delete({ where: { id: req.params.id } });
+  await Promise.all(images.map((i) => deleteByUrl(i.url)));
   res.json({ message: 'House deleted' });
+}));
+
+// ---------- owner marks own house rented / available ----------
+router.patch('/:id/availability', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+  const current = await getOwnedProperty(req, req.params.id);
+  const { status } = z.object({ status: z.enum(['AVAILABLE', 'RENTED']) }).parse(req.body);
+  // PENDING and HIDDEN are admin decisions, so an owner cannot switch them back on.
+  if (current.status !== 'AVAILABLE' && current.status !== 'RENTED') {
+    throw new AppError(403, 'Only the admin can change the status of this house');
+  }
+  const property = await prisma.property.update({ where: { id: req.params.id }, data: { status } });
+  res.json({ property });
 }));
 
 // ---------- photos ----------
