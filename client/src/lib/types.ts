@@ -11,6 +11,8 @@ export interface User {
 }
 
 /** Minimum fields needed to draw a house card (home, saved, my houses). */
+export type RentPeriod = 'MONTHLY' | 'NIGHTLY';
+
 export interface CardProperty {
   id: string;
   title: string;
@@ -20,6 +22,7 @@ export interface CardProperty {
   area: string;
   city: string;
   status?: string;
+  rentPeriod?: RentPeriod;
   images: { url: string }[];
 }
 
@@ -30,6 +33,7 @@ export interface PropertySummary extends CardProperty {
 
 export interface PropertyDetail extends PropertySummary {
   description: string;
+  banReason?: string | null;
   bathrooms: number;
   address: string;
   images: { id: string; url: string; isCover: boolean }[];
@@ -59,6 +63,7 @@ export interface AdminUser {
 
 export interface AdminProperty extends CardProperty {
   owner: { id: string; name: string };
+  banReason?: string | null;
 }
 
 export type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
@@ -67,6 +72,7 @@ export interface BookingItem {
   id: string;
   message: string | null;
   moveInDate: string;
+  checkOutDate: string | null;
   status: BookingStatus;
   property: { id: string; title: string };
   user: { id: string; name: string; phone: string | null; email: string };

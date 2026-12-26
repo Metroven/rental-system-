@@ -7,7 +7,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { DAR_CENTER, REGIONS } from '@/lib/areas';
 import { useLang } from '@/lib/i18n';
-import { PropertyDetail, PropertyType } from '@/lib/types';
+import { PropertyDetail, PropertyType, RentPeriod } from '@/lib/types';
 import { btnPrimary, inputCls } from '@/lib/ui';
 
 const TYPES: PropertyType[] = ['ROOM', 'APARTMENT', 'HOUSE'];
@@ -32,6 +32,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
   const [areaChoice, setAreaChoice] = useState(house ? (knownArea ? house.area : OTHER) : '');
   const [otherArea, setOtherArea] = useState(house && !knownArea ? house.area : '');
   const [pin, setPin] = useState<LatLng>(house ? { lat: house.lat, lng: house.lng } : DAR_CENTER);
+  const [rentPeriod, setRentPeriod] = useState<RentPeriod>(house?.rentPeriod ?? 'MONTHLY');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -86,7 +87,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
         body: {
           title: form.title.trim() || `${t(type)} ${area}`,
           description: form.description.trim() || `${t(type)}, ${area}. ${t('rooms')}: ${rooms}.`,
-          type, rooms, bathrooms: Number(form.bathrooms), rent: Number(form.rent),
+          type, rentPeriod, rooms, bathrooms: Number(form.bathrooms), rent: Number(form.rent),
           address: form.address.trim() || area, city: regionName, area, lat: pin.lat, lng: pin.lng,
         },
       });
@@ -135,6 +136,15 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
           </>
         )}
 
+        <div className="flex rounded-full bg-neutral-200/60 p-1">
+          {(['MONTHLY', 'NIGHTLY'] as const).map((p) => (
+            <button type="button" key={p} onClick={() => setRentPeriod(p)} aria-pressed={rentPeriod === p}
+              className={`flex-1 rounded-full py-2 text-sm font-medium transition ${rentPeriod === p ? 'bg-white shadow-sm' : 'text-neutral-500'}`}>
+              {t(p === 'MONTHLY' ? 'monthlyRental' : 'shortStay')}
+            </button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
           {TYPES.map((x) => (
             <button type="button" key={x} onClick={() => setType(x)}
@@ -143,7 +153,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
         </div>
 
         <input value={form.title} onChange={set('title')} placeholder={t('title')} className={inputCls} />
-        <input value={form.rent} onChange={set('rent')} placeholder={`${t('price')}: ${t('rentPlaceholder')}`} inputMode="numeric" required className={inputCls} />
+        <input value={form.rent} onChange={set('rent')} placeholder={`${t('price')}: ${t(rentPeriod === 'NIGHTLY' ? 'nightPlaceholder' : 'rentPlaceholder')}`} inputMode="numeric" required className={inputCls} />
         <div className="grid grid-cols-2 gap-2">
           <label className="text-xs text-neutral-500">{t('rooms')}
             <input type="number" min={1} value={form.rooms} onChange={set('rooms')} required className={inputCls + ' mt-1'} />

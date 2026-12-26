@@ -71,7 +71,7 @@ export default function ProfilePage() {
           <h2 className="mb-3 text-lg font-bold">{t('myHouses')}</h2>
           {mine.length === 0
             ? <p className="text-sm text-neutral-400">{t('noMyHouses')}</p>
-            : <div className="space-y-3">{mine.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
+            : <div className="grid gap-4 sm:grid-cols-2">{mine.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
         </section>
       )}
 
@@ -79,10 +79,12 @@ export default function ProfilePage() {
         <h2 className="mb-3 text-lg font-bold">{t('saved')}</h2>
         {saved.length === 0
           ? <p className="text-sm text-neutral-400">{t('noSavedHouses')}</p>
-          : <div className="space-y-3">{saved.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
+          : <div className="grid gap-4 sm:grid-cols-2">{saved.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
       </section>
 
-      <button className={btnGhost + ' mt-8'} onClick={async () => { await logout(); router.replace('/'); }}>{t('logout')}</button>
+      <Link href="/privacy" className="mt-8 block text-center text-sm text-neutral-500 underline">{t('privacy')}</Link>
+
+      <button className={btnGhost + ' mt-4'} onClick={async () => { await logout(); router.replace('/'); }}>{t('logout')}</button>
     </main>
   );
 }

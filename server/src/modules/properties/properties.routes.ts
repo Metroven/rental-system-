@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Prisma, PropertyStatus, PropertyType } from '@prisma/client';
+import { Prisma, PropertyStatus, PropertyType, RentPeriod } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { env } from '../../config/env';
@@ -27,6 +27,7 @@ const propertySchema = z.object({
   area: z.string().trim().min(2).max(80),
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
+  rentPeriod: z.nativeEnum(RentPeriod).optional(),
 });
 
 const num = z.coerce.number();
@@ -34,6 +35,7 @@ const listSchema = z.object({
   q: z.string().trim().optional(),
   type: z.nativeEnum(PropertyType).optional(),
   area: z.string().trim().optional(),
+  rentPeriod: z.nativeEnum(RentPeriod).optional(),
   city: z.string().trim().optional(),
   minPrice: num.optional(),
   maxPrice: num.optional(),
@@ -57,6 +59,7 @@ router.get('/', asyncHandler(async (req, res) => {
     ];
   }
   if (f.type) where.type = f.type;
+  if (f.rentPeriod) where.rentPeriod = f.rentPeriod;
   if (f.area) where.area = { contains: f.area, mode: 'insensitive' };
   if (f.city) where.city = { equals: f.city, mode: 'insensitive' };
   if (f.rooms) where.rooms = f.rooms;
@@ -76,7 +79,7 @@ router.get('/', asyncHandler(async (req, res) => {
       take: f.limit,
       select: {
         id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true,
-        lat: true, lng: true, status: true, createdAt: true,
+        lat: true, lng: true, status: true, rentPeriod: true, createdAt: true,
         images: { ...imagesCover, take: 1 },
       },
     }),
@@ -196,10 +199,23 @@ router.delete('/:id/images/:imageId', requireAuth, requireRole('OWNER', 'ADMIN')
   res.json({ message: 'Photo removed' });
 }));
 
-// ---------- admin moderation ----------
+// ---------- admin moderation (approve, hide, ban) ----------
 router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(async (req, res) => {
-  const { status } = z.object({ status: z.nativeEnum(PropertyStatus) }).parse(req.body);
-  const property = await prisma.property.update({ where: { id: req.params.id }, data: { status } });
+  const { status, reason } = z.object({
+    status: z.nativeEnum(PropertyStatus),
+    reason: z.string().trim().max(500).optional(),
+  }).parse(req.body);
+  if (status === 'BANNED' && !reason) throw new AppError(400, 'Give a reason for the ban');
+
+  const property = await prisma.property.update({
+    where: { id: req.params.id },
+    data: { status, banReason: status === 'BANNED' ? reason : null },
+  });
+  if (status === 'BANNED') {
+    await prisma.booking.updateMany({
+      where: { propertyId: property.id, status: 'PENDING' }, data: { status: 'REJECTED' },
+    });
+  }
   res.json({ property });
 }));
 

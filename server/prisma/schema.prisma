@@ -24,6 +24,12 @@ enum PropertyStatus {
   AVAILABLE
   RENTED
   HIDDEN
+  BANNED
+}
+
+enum RentPeriod {
+  MONTHLY
+  NIGHTLY
 }
 
 enum InquiryChannel {
@@ -83,6 +89,8 @@ model Property {
   lat         Float
   lng         Float
   status      PropertyStatus @default(PENDING)
+  banReason   String?
+  rentPeriod  RentPeriod     @default(MONTHLY)
   ownerId     String
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
@@ -143,6 +151,7 @@ model Booking {
   userId     String
   message    String?
   moveInDate DateTime
+  checkOutDate DateTime?
   status     BookingStatus @default(PENDING)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt

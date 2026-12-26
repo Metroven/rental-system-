@@ -53,6 +53,7 @@ export default function BookingsPage() {
 
   if (loading || !user || !ready) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
 
+  const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' });
   const btn = 'rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-60';
   const card = (b: BookingItem, incoming: boolean) => (
     <div key={b.id} className="rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm">
@@ -60,7 +61,9 @@ export default function BookingsPage() {
         <Link href={`/properties/${b.property.id}`} className="truncate font-semibold underline">{b.property.title}</Link>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${color[b.status]}`}>{t(('bk_' + b.status) as Key)}</span>
       </div>
-      <p className="mt-1 text-sm text-neutral-500">{t('moveInDate')}: {new Date(b.moveInDate).toLocaleDateString('en-GB', { timeZone: 'UTC' })}</p>
+      <p className="mt-1 text-sm text-neutral-500">{b.checkOutDate
+        ? `${t('checkIn')}: ${day(b.moveInDate)} · ${t('checkOut')}: ${day(b.checkOutDate)}`
+        : `${t('moveInDate')}: ${day(b.moveInDate)}`}</p>
       {incoming && <p className="text-sm text-neutral-500">{b.user.name} · {b.user.phone ? <a className="underline" href={`tel:+${b.user.phone}`}>+{b.user.phone}</a> : b.user.email}</p>}
       {b.message && <p className="mt-1 whitespace-pre-line text-sm text-neutral-700">{b.message}</p>}
       {b.status === 'PENDING' && (

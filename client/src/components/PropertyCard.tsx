@@ -7,23 +7,21 @@ import { useLang } from '@/lib/i18n';
 export default function PropertyCard({ p }: { p: CardProperty }) {
   const { t } = useLang();
   const img = p.images[0]?.url;
+  const badge = p.status === 'PENDING' ? t('pending') : p.status === 'RENTED' ? t('rented')
+    : p.status === 'BANNED' ? t('st_BANNED') : p.status === 'HIDDEN' ? t('st_HIDDEN') : null;
   return (
-    <Link
-      href={`/properties/${p.id}`}
-      className="flex gap-3 rounded-2xl border border-neutral-100 bg-white p-2.5 shadow-sm transition hover:shadow-md"
-    >
-      <div className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+    <Link href={`/properties/${p.id}`}
+      className="group block overflow-hidden rounded-3xl bg-white shadow-[0_2px_16px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.10)]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {img && <img src={img} alt={p.title} className="h-full w-full object-cover" />}
+        {img && <img src={img} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />}
+        {badge && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium backdrop-blur">{badge}</span>}
+        {p.rentPeriod === 'NIGHTLY' && <span className="absolute right-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">{t('shortStay')}</span>}
       </div>
-      <div className="min-w-0 flex-1 py-0.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate font-semibold">{t(p.type)}</p>
-          {p.status === 'PENDING' && <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{t('pending')}</span>}
-          {p.status === 'RENTED' && <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{t('rented')}</span>}
-        </div>
-        <p className="truncate text-sm text-neutral-500">{p.area}, {p.city}</p>
-        <p className="mt-1.5 font-bold">{tsh(p.rent)}</p>
+      <div className="p-4">
+        <p className="truncate font-semibold">{p.title}</p>
+        <p className="truncate text-sm text-neutral-500">{t(p.type)} · {p.area}, {p.city}</p>
+        <p className="mt-2 text-lg font-semibold">{tsh(p.rent)} <span className="text-sm font-normal text-neutral-500">{t(p.rentPeriod === 'NIGHTLY' ? 'perNight' : 'perMonth')}</span></p>
       </div>
     </Link>
   );

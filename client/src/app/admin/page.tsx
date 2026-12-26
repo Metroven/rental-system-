@@ -11,6 +11,7 @@ import { inputCls } from '@/lib/ui';
 
 type Tab = 'overview' | 'listings' | 'users';
 const STATUSES = ['PENDING', 'AVAILABLE', 'RENTED', 'HIDDEN'] as const;
+const ALL_STATUSES = [...STATUSES, 'BANNED'] as const;
 const ROLES: Role[] = ['ADMIN', 'OWNER', 'CLIENT'];
 
 const statusColor: Record<string, string> = {
@@ -18,6 +19,7 @@ const statusColor: Record<string, string> = {
   AVAILABLE: 'bg-green-100 text-green-800',
   RENTED: 'bg-blue-100 text-blue-800',
   HIDDEN: 'bg-neutral-200 text-neutral-700',
+  BANNED: 'bg-red-100 text-red-800',
 };
 
 export default function AdminPage() {
@@ -107,13 +109,23 @@ function Listings({ onError }: { onError: (m: string) => void }) {
     } catch (e) { onError(errorMessage(e)); }
   };
 
+  const ban = async (id: string) => {
+    const reason = window.prompt(t('banReason'))?.trim();
+    if (!reason) return;
+    try {
+      await api(`/properties/${id}/status`, { method: 'PATCH', body: { status: 'BANNED', reason } });
+      onError('');
+      load();
+    } catch (e) { onError(errorMessage(e)); }
+  };
+
   const chip = (active: boolean) => `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-taggi text-black' : 'bg-neutral-100 text-neutral-600'}`;
 
   return (
     <div>
       <div className="flex gap-2 overflow-x-auto pb-2">
         <button className={chip(filter === '')} onClick={() => setFilter('')}>{t('all')}</button>
-        {STATUSES.map((s) => <button key={s} className={chip(filter === s)} onClick={() => setFilter(s)}>{t(('st_' + s) as Key)}</button>)}
+        {ALL_STATUSES.map((s) => <button key={s} className={chip(filter === s)} onClick={() => setFilter(s)}>{t(('st_' + s) as Key)}</button>)}
       </div>
       {items === null ? <p className="py-10 text-center text-neutral-400">{t('loading')}</p>
         : items.length === 0 ? <p className="py-10 text-center text-neutral-400">{t('noResults')}</p>
@@ -131,16 +143,18 @@ function Listings({ onError }: { onError: (m: string) => void }) {
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[p.status ?? ''] ?? ''}`}>{t(('st_' + p.status) as Key)}</span>
                   </div>
                   <p className="truncate text-sm text-neutral-500">{p.area} · {tsh(p.rent)} · {t('owner')}: {p.owner.name}</p>
+                  {p.banReason && <p className="mt-1 text-sm text-red-700">{p.banReason}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {p.status !== 'AVAILABLE' && (
-                      <button onClick={() => setStatus(p.id, 'AVAILABLE')} className="rounded-lg bg-taggi px-3 py-1.5 text-sm font-medium text-black">✓ {t('st_AVAILABLE')}</button>
+                    {p.status === 'BANNED' ? (
+                      <button onClick={() => setStatus(p.id, 'HIDDEN')} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm">{t('unban')}</button>
+                    ) : (
+                      <>
+                        <select value={p.status} onChange={(e) => setStatus(p.id, e.target.value)} className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm">
+                          {STATUSES.map((s) => <option key={s} value={s}>{t(('st_' + s) as Key)}</option>)}
+                        </select>
+                        <button onClick={() => ban(p.id)} className="rounded-full bg-red-600 px-3 py-1.5 text-sm font-medium text-white">{t('ban')}</button>
+                      </>
                     )}
-                    {p.status !== 'HIDDEN' && (
-                      <button onClick={() => setStatus(p.id, 'HIDDEN')} className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm">{t('st_HIDDEN')}</button>
-                    )}
-                    <select value={p.status} onChange={(e) => setStatus(p.id, e.target.value)} className="rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-sm">
-                      {STATUSES.map((s) => <option key={s} value={s}>{t(('st_' + s) as Key)}</option>)}
-                    </select>
                     <Link href={`/properties/${p.id}`} className="text-sm underline">{t('view')}</Link>
                   </div>
                 </div>

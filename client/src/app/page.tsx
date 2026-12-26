@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AppHeader from '@/components/AppHeader';
 import PropertyCard from '@/components/PropertyCard';
@@ -7,7 +8,7 @@ import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
 import { REGIONS } from '@/lib/areas';
 import { useLang } from '@/lib/i18n';
-import { PropertySummary, PropertyType } from '@/lib/types';
+import { PropertySummary, PropertyType, RentPeriod } from '@/lib/types';
 import { inputCls } from '@/lib/ui';
 
 const TYPES: PropertyType[] = ['ROOM', 'APARTMENT', 'HOUSE'];
@@ -22,6 +23,8 @@ export default function HomePage() {
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [rooms, setRooms] = useState('');
+  const [period, setPeriod] = useState<RentPeriod>('MONTHLY');
+  const [showFilters, setShowFilters] = useState(false);
   const [view, setView] = useState<'list' | 'map'>('list');
   const [items, setItems] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +35,7 @@ export default function HomePage() {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const params = new URLSearchParams({ limit: '50' });
+        const params = new URLSearchParams({ limit: '50', rentPeriod: period });
         if (q.trim()) params.set('q', q.trim());
         if (type) params.set('type', type);
         if (region) params.set('city', region);
@@ -49,18 +52,33 @@ export default function HomePage() {
       }
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [q, type, region, area, minPrice, maxPrice, rooms]);
+  }, [q, type, region, area, minPrice, maxPrice, rooms, period]);
 
   const chip = (active: boolean) =>
-    `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-taggi text-black' : 'bg-neutral-100 text-neutral-600'}`;
+    `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-[#1d1d1f] text-white' : 'bg-white text-neutral-600'}`;
 
   const areas = REGIONS.find((x) => x.name === region)?.areas ?? [];
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pt-4">
+    <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
       <AppHeader />
 
-      <div className="relative mt-4">
+      <section className="py-8 text-center sm:py-14">
+        <h1 className="text-4xl font-semibold leading-tight sm:text-6xl">{t('heroTitle')}</h1>
+        <p className="mx-auto mt-3 max-w-md text-base text-neutral-500 sm:text-xl">{t('heroSub')}</p>
+        <div className="mx-auto mt-6 flex max-w-xs rounded-full bg-neutral-200/60 p-1">
+          {(['MONTHLY', 'NIGHTLY'] as const).map((p) => (
+            <button key={p} onClick={() => { setPeriod(p); setMinPrice(''); setMaxPrice(''); }} aria-pressed={period === p}
+              className={`flex-1 rounded-full py-2 text-sm font-medium transition ${period === p ? 'bg-white shadow-sm' : 'text-neutral-500'}`}>
+              {t(p === 'MONTHLY' ? 'monthlyRental' : 'shortStay')}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-2xl">
+
+      <div className="relative">
         <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
@@ -88,7 +106,9 @@ export default function HomePage() {
         ))}
       </div>
 
-      <div className="mt-2 grid grid-cols-3 gap-2">
+      <button onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}
+        className="mt-2 text-sm font-medium text-neutral-600 underline underline-offset-4 sm:hidden">{t('filters')}</button>
+      <div className={`mt-2 gap-2 sm:grid sm:grid-cols-3 ${showFilters ? 'grid grid-cols-1' : 'hidden'}`}>
         <input value={minPrice} onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
           placeholder={t('minPrice')} aria-label={t('minPrice')} className={inputCls} />
         <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
@@ -99,7 +119,9 @@ export default function HomePage() {
         </select>
       </div>
 
-      <div className="mt-5 flex items-center justify-between">
+      </div>
+
+      <div className="mt-8 flex items-center justify-between">
         <h2 className="text-xl font-bold">{t('home')}</h2>
         <div className="flex overflow-hidden rounded-full border border-neutral-200 text-sm">
           {(['list', 'map'] as const).map((v) => (
@@ -120,11 +142,15 @@ export default function HomePage() {
         ) : view === 'map' ? (
           <PropertyMap items={items} height={440} onMarkerClick={(id) => router.push('/properties/' + id)} />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((p) => <PropertyCard key={p.id} p={p} />)}
           </div>
         )}
       </div>
+
+      <footer className="mt-16 text-center text-sm text-neutral-400">
+        <Link href="/privacy" className="underline underline-offset-4">{t('privacy')}</Link>
+      </footer>
     </main>
   );
 }

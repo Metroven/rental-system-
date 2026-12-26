@@ -10,7 +10,7 @@ import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { tsh } from '@/lib/format';
-import { useLang } from '@/lib/i18n';
+import { Key, useLang } from '@/lib/i18n';
 import { PropertyDetail } from '@/lib/types';
 import { btnGhost, btnPrimary } from '@/lib/ui';
 
@@ -90,7 +90,11 @@ export default function PropertyPage() {
       <div className="space-y-4 px-5 pt-5">
         {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-        {canManage && (
+        {property.status === 'BANNED' && (
+          <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-800"><strong>{t('st_BANNED')}.</strong> {property.banReason}</p>
+        )}
+
+        {canManage && (property.status !== 'BANNED' || user?.role === 'ADMIN') && (
           <div className="flex flex-wrap gap-2">
             <Link href={`/owner/properties/${property.id}/edit`} className={actionCls}>{t('editHouse')}</Link>
             {(property.status === 'AVAILABLE' || isRented) && (
@@ -102,7 +106,7 @@ export default function PropertyPage() {
           </div>
         )}
 
-        {canManage && (
+        {canManage && (property.status !== 'BANNED' || user?.role === 'ADMIN') && (
           <PhotoManager propertyId={property.id} images={images}
             onChange={(next) => setProperty({ ...property, images: next })} />
         )}
@@ -110,7 +114,7 @@ export default function PropertyPage() {
         <div>
           <h1 className="text-2xl font-bold">{property.title}</h1>
           {isRented && <span className="mt-1 inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">{t('rented')}</span>}
-          <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t('perMonth')}</span></p>
+          <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t(property.rentPeriod === 'NIGHTLY' ? 'perNight' : 'perMonth')}</span></p>
           <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {t('bathrooms')} {property.bathrooms} · {property.area}, {property.city}</p>
         </div>
 
@@ -133,10 +137,12 @@ export default function PropertyPage() {
         <div className="mx-auto max-w-2xl">
           {isOwn ? (
             <p className="py-3 text-center text-sm text-neutral-500">{t('yourHouse')}</p>
+          ) : property.status !== 'AVAILABLE' && !isRented ? (
+            <p className="py-3 text-center text-sm text-neutral-500">{t(('st_' + property.status) as Key)}</p>
           ) : isRented ? (
             <p className="py-3 text-center text-sm text-neutral-500">{t('rented')}</p>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex gap-2 [&>button]:text-sm">
               <button className={btnGhost} onClick={() => (user ? setSheet(true) : needLogin())}>{t('contactOwner')}</button>
               <button className={btnPrimary} onClick={() => (user ? setBooking(true) : needLogin())}>{t('requestBooking')}</button>
             </div>
@@ -144,7 +150,7 @@ export default function PropertyPage() {
         </div>
       </div>
 
-      {booking && <BookingSheet propertyId={property.id} onClose={() => setBooking(false)} />}
+      {booking && <BookingSheet propertyId={property.id} nightly={property.rentPeriod === 'NIGHTLY'} onClose={() => setBooking(false)} />}
       {sheet && <ContactSheet propertyId={property.id} title={property.title} ownerPhone={property.owner.phone} onClose={() => setSheet(false)} />}
     </main>
   );

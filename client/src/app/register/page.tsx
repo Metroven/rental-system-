@@ -52,6 +52,10 @@ export default function RegisterPage() {
             ))}
           </div>
         </div>
+        <label className="flex items-start gap-2 text-sm text-neutral-600">
+          <input type="checkbox" required className="mt-1 h-4 w-4 accent-[#F9C80E]" />
+          <span>{t('agreePrivacy')} <Link href="/privacy" target="_blank" className="underline">{t('privacy')}</Link></span>
+        </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button className={btnPrimary} disabled={busy}>{busy ? t('loading') : t('register')}</button>
       </form>
