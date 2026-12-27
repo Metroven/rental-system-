@@ -6,6 +6,8 @@ import BookingSheet from '@/components/BookingSheet';
 import ContactSheet from '@/components/ContactSheet';
 import ReportButton from '@/components/ReportButton';
 import Gallery from '@/components/Gallery';
+import MoveInCosts from '@/components/MoveInCosts';
+import ShareButton from '@/components/ShareButton';
 import PhotoManager from '@/components/PhotoManager';
 import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
@@ -119,6 +121,10 @@ export default function PropertyPage() {
           <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t(property.rentPeriod === 'NIGHTLY' ? 'perNight' : 'perMonth')}</span></p>
           <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {t('bathrooms')} {property.bathrooms} · {property.area}, {property.city}</p>
         </div>
+
+        {property.status === 'AVAILABLE' && <ShareButton property={property} />}
+
+        <MoveInCosts property={property} />
 
         <div>
           <h2 className="mb-1 font-semibold">{t('description')}</h2>

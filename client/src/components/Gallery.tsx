@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/lib/i18n';
+import { sized } from '@/lib/image';
 
 interface Props { images: { id: string; url: string }[]; alt: string }
 
 /** Horizontal strip that snaps one photo at a time (swipe on phones, arrows on desktop). */
-function Slider({ images, alt, index, onIndex, fit, onOpen }: Props & {
-  index: number; onIndex: (i: number) => void; fit: 'object-cover' | 'object-contain'; onOpen?: () => void;
+function Slider({ images, alt, index, onIndex, fit, width, onOpen }: Props & {
+  index: number; onIndex: (i: number) => void; fit: 'object-cover' | 'object-contain'; width: number; onOpen?: () => void;
 }) {
   const { t } = useLang();
   const ref = useRef<HTMLDivElement>(null);
@@ -29,9 +30,9 @@ function Slider({ images, alt, index, onIndex, fit, onOpen }: Props & {
           // Only report once the photo has settled, so smooth scrolling is not interrupted.
           if (i !== index && Math.abs(el.scrollLeft - i * el.clientWidth) < 2) onIndex(i);
         }}>
-        {images.map((im) => (
+        {images.map((im, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={im.id} src={im.url} alt={alt} onClick={onOpen}
+          <img key={im.id} src={sized(im.url, width)} alt={alt} onClick={onOpen} loading={i === 0 ? 'eager' : 'lazy'}
             className={`h-full w-full shrink-0 snap-center ${fit}`} />
         ))}
       </div>
@@ -64,7 +65,7 @@ export default function Gallery({ images, alt }: Props) {
   return (
     <>
       <div className="relative aspect-[4/3] bg-neutral-100">
-        <Slider images={images} alt={alt} index={active} onIndex={setIndex} fit="object-cover" onOpen={() => setFull(true)} />
+        <Slider images={images} alt={alt} index={active} onIndex={setIndex} fit="object-cover" width={1000} onOpen={() => setFull(true)} />
         {counter}
       </div>
 
@@ -72,7 +73,7 @@ export default function Gallery({ images, alt }: Props) {
         <div className="flex gap-2 overflow-x-auto px-4 pt-3">
           {images.map((im, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={im.id} src={im.url} alt="" onClick={() => setIndex(i)}
+            <img key={im.id} src={sized(im.url, 150)} alt="" loading="lazy" onClick={() => setIndex(i)}
               className={`h-14 w-14 shrink-0 cursor-pointer rounded-lg object-cover ${i === active ? 'ring-2 ring-taggi' : 'opacity-70'}`} />
           ))}
         </div>
@@ -80,7 +81,7 @@ export default function Gallery({ images, alt }: Props) {
 
       {full && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black">
-          <Slider images={images} alt={alt} index={active} onIndex={setIndex} fit="object-contain" />
+          <Slider images={images} alt={alt} index={active} onIndex={setIndex} fit="object-contain" width={1600} />
           {counter}
           <button type="button" onClick={() => setFull(false)} aria-label={t('close')}
             className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-2xl">×</button>

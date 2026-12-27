@@ -9,8 +9,9 @@ import PropertyCard from '@/components/PropertyCard';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
+import { shrink, sized } from '@/lib/image';
 import { CardProperty } from '@/lib/types';
-import { btnGhost } from '@/lib/ui';
+import { btnGhost, btnPrimary } from '@/lib/ui';
 
 export default function ProfilePage() {
   const { t } = useLang();
@@ -36,8 +37,7 @@ export default function ProfilePage() {
   const uploadAvatar = async (file?: File) => {
     if (!file) return;
     const fd = new FormData();
-    fd.append('avatar', file);
-    try { await api('/users/me/avatar', { form: fd }); await refresh(); setError(''); }
+    try { fd.append('avatar', await shrink(file, 600)); await api('/users/me/avatar', { form: fd }); await refresh(); setError(''); }
     catch (e) { setError(errorMessage(e)); }
   };
 
@@ -55,7 +55,7 @@ export default function ProfilePage() {
           className="h-24 w-24 overflow-hidden rounded-full bg-neutral-200 ring-4 ring-taggi/40">
           {user.avatarUrl
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
+            ? <img src={sized(user.avatarUrl, 200)} alt={user.name} className="h-full w-full object-cover" />
             : <span className="text-3xl font-bold text-neutral-500">{user.name.charAt(0).toUpperCase()}</span>}
         </button>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => uploadAvatar(e.target.files?.[0])} />
@@ -67,6 +67,7 @@ export default function ProfilePage() {
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <RentReminder />
+      {isOwner && <Link href="/owner/dashboard" className={btnPrimary + ' mt-6 block text-center'}>{t('dashboard')}</Link>}
       <Link href="/bookings" className={btnGhost + ' mt-6 block'}>{t('bookings')}</Link>
       <Link href="/leases" className={btnGhost + ' mt-2 block'}>{t('rentAndLeases')}</Link>
       <Link href="/maintenance" className={btnGhost + ' mt-2 block'}>{t('repairs')}</Link>

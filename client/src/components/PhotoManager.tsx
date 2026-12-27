@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import { useLang } from '@/lib/i18n';
+import { shrink, sized } from '@/lib/image';
 import { PropertyDetail } from '@/lib/types';
 
 type Photo = PropertyDetail['images'][number];
@@ -23,12 +24,12 @@ export default function PhotoManager({ propertyId, images, onChange }: Props) {
     input.value = ''; // so the same file can be picked again
     if (files.length === 0) return;
     if (images.length + files.length > MAX_PHOTOS) return setError(t('maxPhotos'));
-    if (files.some((f) => f.size > 5 * 1024 * 1024)) return setError(t('photoTooBig'));
-
-    const fd = new FormData();
-    files.forEach((f) => fd.append('images', f));
     setBusy(true); setError('');
     try {
+      const small = await Promise.all(files.map((f) => shrink(f)));
+      if (small.some((f) => f.size > 5 * 1024 * 1024)) return setError(t('photoTooBig'));
+      const fd = new FormData();
+      small.forEach((f) => fd.append('images', f));
       const r = await api<{ images: Photo[] }>(`/properties/${propertyId}/images`, { form: fd });
       onChange(r.images);
     } catch (e) {
@@ -60,7 +61,7 @@ export default function PhotoManager({ propertyId, images, onChange }: Props) {
         {images.map((im) => (
           <div key={im.id} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={im.url} alt="" className="h-20 w-20 rounded-lg object-cover" />
+            <img src={sized(im.url, 200)} alt="" className="h-20 w-20 rounded-lg object-cover" />
             <button type="button" disabled={busy} onClick={() => remove(im.id)} aria-label={t('deletePhoto')}
               className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-black text-sm text-white disabled:opacity-50">×</button>
           </div>

@@ -39,6 +39,11 @@ export interface PropertyDetail extends PropertySummary {
   banReason?: string | null;
   bathrooms: number;
   address: string;
+  monthsUpfront?: number | null;
+  deposit?: string | number | null;
+  agentFee?: string | number | null;
+  water?: 'INCLUDED' | 'SEPARATE' | 'SHARED' | null;
+  electricity?: 'INCLUDED' | 'OWN_METER' | 'SHARED' | null;
   images: { id: string; url: string; isCover: boolean }[];
   owner: { id: string; name: string; avatarUrl: string | null; phone: string | null; verified?: boolean };
 }

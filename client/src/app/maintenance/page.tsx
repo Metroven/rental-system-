@@ -6,6 +6,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Key, useLang } from '@/lib/i18n';
 import { LeaseItem } from '@/lib/types';
+import { shrink, sized } from '@/lib/image';
 import { btnPrimary, inputCls } from '@/lib/ui';
 
 interface Repair {
@@ -46,12 +47,13 @@ export default function MaintenancePage() {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formEl = e.currentTarget;
-    if (photo && photo.size > 5 * 1024 * 1024) return setError(t('photoTooBig'));
+    const small = photo && await shrink(photo);
+    if (small && small.size > 5 * 1024 * 1024) return setError(t('photoTooBig'));
     const fd = new FormData();
     fd.append('propertyId', propertyId || leases[0].property.id);
     fd.append('title', title);
     fd.append('description', description);
-    if (photo) fd.append('photo', photo);
+    if (small) fd.append('photo', small);
     setBusy(true); setError('');
     try {
       await api('/maintenance', { form: fd });
@@ -99,7 +101,7 @@ export default function MaintenancePage() {
               <p className="text-sm text-neutral-500">{r.user.name} · {new Date(r.createdAt).toLocaleDateString('en-GB')}</p>
               <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {r.imageUrl && <a href={r.imageUrl} target="_blank" rel="noreferrer"><img src={r.imageUrl} alt="" className="mt-2 h-32 rounded-xl object-cover" /></a>}
+              {r.imageUrl && <a href={r.imageUrl} target="_blank" rel="noreferrer"><img src={sized(r.imageUrl, 400)} loading="lazy" alt="" className="mt-2 h-32 rounded-xl object-cover" /></a>}
               {manages ? (
                 <select value={r.status} onChange={(e) => setStatus(r.id, e.target.value)} className="mt-3 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm">
                   {['OPEN', 'IN_PROGRESS', 'DONE'].map((s) => <option key={s} value={s}>{t(('mt_' + s) as Key)}</option>)}

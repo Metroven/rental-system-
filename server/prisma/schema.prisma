@@ -96,6 +96,12 @@ model Property {
   status      PropertyStatus @default(PENDING)
   banReason   String?
   rentPeriod  RentPeriod     @default(MONTHLY)
+  // Move-in costs, all optional
+  monthsUpfront Int?
+  deposit       Decimal?        @db.Decimal(12, 2)
+  agentFee      Decimal?        @db.Decimal(12, 2)
+  water         String? // INCLUDED, SEPARATE or SHARED
+  electricity   String? // INCLUDED, OWN_METER or SHARED
   ownerId     String
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt

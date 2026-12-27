@@ -6,6 +6,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { tsh } from '@/lib/format';
 import { Key, useLang } from '@/lib/i18n';
+import { sized } from '@/lib/image';
 import { AdminProperty, AdminStats, AdminUser, Role } from '@/lib/types';
 import { inputCls } from '@/lib/ui';
 
@@ -136,7 +137,7 @@ function Listings({ onError }: { onError: (m: string) => void }) {
               <div key={p.id} className="flex gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.images[0] && <img src={p.images[0].url} alt="" className="h-full w-full object-cover" />}
+                  {p.images[0] && <img src={sized(p.images[0].url, 200)} alt="" loading="lazy" className="h-full w-full object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
