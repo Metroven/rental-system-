@@ -34,7 +34,7 @@ export default function InboxPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-5 pt-6">
-      <h1 className="text-2xl font-bold">{t('inbox')}</h1>
+      <h1 className="text-2xl font-bold">{t('contactRequests')}</h1>
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {items === null && !error && <p className="py-10 text-center text-neutral-400">{t('loading')}</p>}
       {items?.length === 0 && <p className="py-10 text-center text-neutral-400">{t('noInquiries')}</p>}
@@ -54,6 +54,7 @@ export default function InboxPage() {
             {q.message && <p className="mt-3 whitespace-pre-line rounded-xl bg-neutral-50 p-3 text-sm">{q.message}</p>}
             <p className="mt-2 text-xs text-neutral-400">{when(q.createdAt)}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
+              <Link href={`/messages/${q.user.id}?house=${q.property.id}`} className="rounded-lg border border-neutral-200 px-3.5 py-2">{t('chatSend')}</Link>
               {q.user.phone && <a href={`tel:+${q.user.phone}`} className="rounded-lg bg-taggi px-3.5 py-2 font-medium text-black">{t('callOwner')}</a>}
               {q.user.phone && <a href={`https://wa.me/${q.user.phone}`} target="_blank" rel="noreferrer" className="rounded-lg border border-neutral-200 px-3.5 py-2">{t('whatsapp')}</a>}
               <a href={`mailto:${q.user.email}`} className="rounded-lg border border-neutral-200 px-3.5 py-2">{t('emailAction')}</a>

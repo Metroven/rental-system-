@@ -202,6 +202,7 @@ function Users({ selfId, onError }: { selfId: string; onError: (m: string) => vo
                 <p className="truncate text-sm text-neutral-500">{u.email}{u.phone ? ` · +${u.phone}` : ''}</p>
                 <p className="text-xs text-neutral-400">{t('housesCount')}: {u._count.properties}</p>
               </div>
+              {u.id !== selfId && <Link href={`/messages/${u.id}`} className="ml-auto shrink-0 text-sm underline">{t('chatSend')}</Link>}
               <select value={u.role} disabled={u.id === selfId} onChange={(e) => setRole(u.id, e.target.value as Role)}
                 className="shrink-0 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-sm disabled:opacity-50">
                 {ROLES.map((r) => <option key={r} value={r}>{t(('role_' + r) as Key)}</option>)}

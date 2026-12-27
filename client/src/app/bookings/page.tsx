@@ -66,6 +66,7 @@ export default function BookingsPage() {
         : `${t('moveInDate')}: ${day(b.moveInDate)}`}</p>
       {incoming && <p className="text-sm text-neutral-500">{b.user.name} · {b.user.phone ? <a className="underline" href={`tel:+${b.user.phone}`}>+{b.user.phone}</a> : b.user.email}</p>}
       {b.message && <p className="mt-1 whitespace-pre-line text-sm text-neutral-700">{b.message}</p>}
+      <Link href={`/messages/${incoming ? b.user.id : b.property.ownerId}?house=${b.property.id}`} className="mt-2 inline-block text-sm underline">{t('chatSend')}</Link>
       {b.status === 'PENDING' && (
         <div className="mt-2 flex gap-2">
           {incoming ? (

@@ -1,8 +1,10 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
+import { api } from '@/lib/api';
 
 const icons = {
   home: 'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10.5Z',
@@ -24,8 +26,17 @@ export default function BottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
   const { t } = useLang();
+  const [unread, setUnread] = useState(0);
 
-  const hidden = pathname.startsWith('/properties/') || pathname === '/login' || pathname === '/register';
+  useEffect(() => {
+    if (!user) return setUnread(0);
+    const check = () => api<{ count: number }>('/messages/unread').then((r) => setUnread(r.count)).catch(() => {});
+    check();
+    const timer = setInterval(() => { if (!document.hidden) check(); }, 20000);
+    return () => clearInterval(timer);
+  }, [user, pathname]);
+
+  const hidden = pathname.startsWith('/properties/') || pathname === '/login' || pathname === '/register' || pathname.startsWith('/messages/');
   if (hidden) return null;
 
   const items = [
@@ -33,9 +44,9 @@ export default function BottomNav() {
     ...(user && (user.role === 'OWNER' || user.role === 'ADMIN')
       ? [
           { href: '/owner/properties/new', label: t('addHouse'), icon: icons.add },
-          { href: '/owner/inquiries', label: t('inbox'), icon: icons.inbox },
         ]
       : []),
+    ...(user ? [{ href: '/messages', label: t('inbox'), icon: icons.inbox }] : []),
     ...(user && user.role === 'ADMIN' ? [{ href: '/admin', label: t('admin'), icon: icons.admin }] : []),
     user
       ? { href: '/profile', label: t('profile'), icon: icons.user }
@@ -53,7 +64,12 @@ export default function BottomNav() {
               href={it.href}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${active ? 'text-black' : 'text-neutral-400'}`}
             >
-              <span className={`rounded-full px-4 py-1 ${active ? 'bg-taggi' : ''}`}><Icon d={it.icon} /></span>
+              <span className={`relative rounded-full px-4 py-1 ${active ? 'bg-taggi' : ''}`}>
+                <Icon d={it.icon} />
+                {it.href === '/messages' && unread > 0 && (
+                  <span className="absolute -top-1 right-1 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{unread > 99 ? '99+' : unread}</span>
+                )}
+              </span>
               {it.label}
             </Link>
           );

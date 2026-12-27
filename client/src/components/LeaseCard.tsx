@@ -52,7 +52,10 @@ export default function LeaseCard({ lease, canManage, onChange }: { lease: Lease
       <p className="text-sm text-neutral-500">{lease.tenant.name}{lease.tenant.phone ? ` · +${lease.tenant.phone}` : ''}</p>
       <p className="text-sm text-neutral-500">{day(lease.startDate)} – {day(lease.endDate)} · {tsh(rent)} {t('perMonth')}{lease.status === 'ENDED' ? ` · ${t('ended')}` : ''}</p>
       <p className={`mt-2 font-semibold ${owed > 0 ? 'text-red-600' : 'text-green-700'}`}>{owed > 0 ? `${t('owed')}: ${tsh(owed)}` : t('allPaid')}</p>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 text-sm underline">{t('payments')}</button>
+      <div className="mt-1 flex gap-4 text-sm">
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="underline">{t('payments')}</button>
+        <Link href={`/messages/${canManage ? lease.tenant.id : lease.property.ownerId}?house=${lease.property.id}`} className="underline">{t('chatSend')}</Link>
+      </div>
 
       {open && (
         <div className="mt-3 space-y-3">

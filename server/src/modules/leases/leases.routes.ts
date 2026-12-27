@@ -11,7 +11,7 @@ router.use(requireAuth);
 const manager = requireRole('OWNER', 'ADMIN');
 
 const include = {
-  property: { select: { id: true, title: true, area: true, city: true, owner: { select: { name: true } } } },
+  property: { select: { id: true, title: true, area: true, city: true, ownerId: true, owner: { select: { name: true } } } },
   tenant: { select: { id: true, name: true, phone: true } },
   payments: { orderBy: { paidOn: 'desc' as const } },
 };

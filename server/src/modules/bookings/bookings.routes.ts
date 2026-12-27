@@ -16,7 +16,7 @@ const createSchema = z.object({
 });
 
 const include = {
-  property: { select: { id: true, title: true, area: true, city: true, status: true, rentPeriod: true } },
+  property: { select: { id: true, title: true, area: true, city: true, status: true, rentPeriod: true, ownerId: true } },
   user: { select: { id: true, name: true, phone: true, email: true } },
 } as const;
 

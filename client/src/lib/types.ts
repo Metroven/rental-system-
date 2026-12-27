@@ -74,7 +74,7 @@ export interface BookingItem {
   moveInDate: string;
   checkOutDate: string | null;
   status: BookingStatus;
-  property: { id: string; title: string };
+  property: { id: string; title: string; ownerId: string };
   user: { id: string; name: string; phone: string | null; email: string };
 }
 
@@ -88,7 +88,7 @@ export interface LeaseItem {
   endDate: string;
   monthlyRent: string;
   status: 'ACTIVE' | 'ENDED';
-  property: { id: string; title: string; area: string; city: string; owner: { name: string } };
+  property: { id: string; title: string; area: string; city: string; ownerId: string; owner: { name: string } };
   tenant: { id: string; name: string; phone: string | null };
   payments: Payment[];
 }
