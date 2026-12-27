@@ -3,7 +3,9 @@ import './globals.css';
 import Providers from '@/components/Providers';
 import BottomNav from '@/components/BottomNav';
 
-export const metadata: Metadata = { title: 'Taggi', description: 'Tafuta na panga nyumba kwa urahisi' };
+export const metadata: Metadata = { title: 'Taggi', description: 'Tafuta na panga nyumba kwa urahisi',
+  appleWebApp: { capable: true, title: 'Taggi' },
+};
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f5f5f7', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

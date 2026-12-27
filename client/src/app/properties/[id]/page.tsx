@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import BookingSheet from '@/components/BookingSheet';
 import ContactSheet from '@/components/ContactSheet';
+import ReportButton from '@/components/ReportButton';
 import Gallery from '@/components/Gallery';
 import PhotoManager from '@/components/PhotoManager';
 import PropertyMap from '@/components/PropertyMap';
@@ -113,6 +114,7 @@ export default function PropertyPage() {
 
         <div>
           <h1 className="text-2xl font-bold">{property.title}</h1>
+          {property.owner.verified && <span className="mr-2 mt-1 inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">✓ {t('verifiedOwner')}</span>}
           {isRented && <span className="mt-1 inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">{t('rented')}</span>}
           <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t(property.rentPeriod === 'NIGHTLY' ? 'perNight' : 'perMonth')}</span></p>
           <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {t('bathrooms')} {property.bathrooms} · {property.area}, {property.city}</p>
@@ -134,6 +136,7 @@ export default function PropertyPage() {
         {!isOwn && (
           <Link href={`/messages/${property.owner.id}?house=${property.id}`} className={btnGhost + ' block'}>{t('messageOwner')}</Link>
         )}
+        {!isOwn && <ReportButton propertyId={property.id} onNeedLogin={user ? undefined : needLogin} />}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-100 bg-white p-4">

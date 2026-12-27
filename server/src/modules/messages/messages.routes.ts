@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
+import { notify } from '../../utils/mail';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
@@ -85,9 +86,12 @@ router.post('/with/:userId', asyncHandler(async (req, res) => {
   const house = data.propertyId
     ? await prisma.property.count({ where: { id: data.propertyId, ownerId: { in: [me.id, otherId] } } })
     : 0;
+  // One email per batch of unread messages, not one per message.
+  const waiting = await prisma.message.count({ where: { senderId: me.id, recipientId: otherId, readAt: null } });
   const message = await prisma.message.create({
     data: { senderId: me.id, recipientId: otherId, body: data.body, propertyId: house ? data.propertyId : null },
   });
+  if (!waiting) void notify(otherId, 'Taggi: you have a new message', `/messages/${me.id}`);
   res.status(201).json({ message });
 }));
 

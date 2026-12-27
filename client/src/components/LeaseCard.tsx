@@ -3,26 +3,12 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { api, errorMessage } from '@/lib/api';
 import { tsh } from '@/lib/format';
+import { amountOwed, dueMonths, paidFor, today } from '@/lib/rent';
 import { Key, useLang } from '@/lib/i18n';
 import { LeaseItem, Payment } from '@/lib/types';
 import { btnGhost, btnPrimary, inputCls } from '@/lib/ui';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' });
-const today = () => new Date().toLocaleDateString('en-CA');
-
-/** Every month from the start of the lease up to today (or its end), newest first. */
-function dueMonths(lease: LeaseItem) {
-  const first = lease.startDate.slice(0, 7);
-  const end = lease.endDate.slice(0, 10) < today() ? lease.endDate : today();
-  const months: string[] = [];
-  let [y, m] = first.split('-').map(Number);
-  for (let key = first; key <= end.slice(0, 7); key = `${y}-${String(m).padStart(2, '0')}`) {
-    months.unshift(key);
-    if (++m > 12) { m = 1; y++; }
-  }
-  return months;
-}
-
 export default function LeaseCard({ lease, canManage, onChange }: { lease: LeaseItem; canManage: boolean; onChange: () => Promise<void> }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
@@ -31,8 +17,8 @@ export default function LeaseCard({ lease, canManage, onChange }: { lease: Lease
   const [error, setError] = useState('');
   const rent = Number(lease.monthlyRent);
   const months = dueMonths(lease);
-  const paid = (month: string) => lease.payments.filter((p) => p.month === month).reduce((sum, p) => sum + Number(p.amount), 0);
-  const owed = months.reduce((sum, m) => sum + Math.max(rent - paid(m), 0), 0);
+  const paid = (month: string) => paidFor(lease, month);
+  const owed = amountOwed(lease);
   const [form, setForm] = useState({ month: today().slice(0, 7), amount: String(rent), method: 'MOBILE', paidOn: today(), note: '' });
 
   const run = async (action: () => Promise<unknown>) => {

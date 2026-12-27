@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import RentReminder from '@/components/RentReminder';
 import AppHeader from '@/components/AppHeader';
 import PropertyCard from '@/components/PropertyCard';
 import PropertyMap from '@/components/PropertyMap';
@@ -25,6 +26,8 @@ export default function HomePage() {
   const [rooms, setRooms] = useState('');
   const [period, setPeriod] = useState<RentPeriod>('MONTHLY');
   const [showFilters, setShowFilters] = useState(false);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationError, setLocationError] = useState(false);
   const [view, setView] = useState<'list' | 'map'>('list');
   const [items, setItems] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,11 +60,27 @@ export default function HomePage() {
   const chip = (active: boolean) =>
     `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-[#1d1d1f] text-white' : 'bg-white text-neutral-600'}`;
 
+  const nearMe = () => {
+    if (me) return setMe(null);
+    setLocationError(false);
+    if (!navigator.geolocation) return setLocationError(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => setMe({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => setLocationError(true),
+      { timeout: 10000 },
+    );
+  };
+  // Good enough for ordering nearby houses; the location stays on this device.
+  const distance = (p: PropertySummary) =>
+    me ? Math.hypot(Number(p.lat) - me.lat, (Number(p.lng) - me.lng) * Math.cos((me.lat * Math.PI) / 180)) : 0;
+  const shown = me ? [...items].sort((a, b) => distance(a) - distance(b)) : items;
+
   const areas = REGIONS.find((x) => x.name === region)?.areas ?? [];
 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
       <AppHeader />
+      <RentReminder />
 
       <section className="py-8 text-center sm:py-14">
         <h1 className="text-4xl font-semibold leading-tight sm:text-6xl">{t('heroTitle')}</h1>
@@ -121,6 +140,11 @@ export default function HomePage() {
 
       </div>
 
+      <div className="mt-4 text-center">
+        <button onClick={nearMe} aria-pressed={!!me} className={chip(!!me)}>{t('nearMe')}</button>
+        {locationError && <p className="mt-2 text-sm text-red-600">{t('noLocation')}</p>}
+      </div>
+
       <div className="mt-8 flex items-center justify-between">
         <h2 className="text-xl font-bold">{t('home')}</h2>
         <div className="flex overflow-hidden rounded-full border border-neutral-200 text-sm">
@@ -140,10 +164,10 @@ export default function HomePage() {
         ) : items.length === 0 ? (
           <p className="py-10 text-center text-neutral-400">{t('noResults')}</p>
         ) : view === 'map' ? (
-          <PropertyMap items={items} height={440} onMarkerClick={(id) => router.push('/properties/' + id)} />
+          <PropertyMap items={shown} height={440} onMarkerClick={(id) => router.push('/properties/' + id)} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((p) => <PropertyCard key={p.id} p={p} />)}
+            {shown.map((p) => <PropertyCard key={p.id} p={p} />)}
           </div>
         )}
       </div>

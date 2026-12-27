@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
+import { notify } from '../../utils/mail';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
@@ -52,6 +53,7 @@ router.post('/', asyncHandler(async (req, res) => {
   if (waiting > 0) throw new AppError(409, 'You already have a request waiting for this house');
 
   const booking = await prisma.booking.create({ data: { ...data, userId: req.user!.id } });
+  void notify(property.ownerId, 'Taggi: new booking request', '/bookings');
   res.status(201).json({ booking });
 }));
 

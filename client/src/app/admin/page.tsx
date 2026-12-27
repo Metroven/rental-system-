@@ -55,6 +55,7 @@ export default function AdminPage() {
       <div className="mt-5">
         {tab === 'overview' && <Overview onError={setError} />}
         {tab === 'listings' && <Listings onError={setError} />}
+        <Link href="/admin/reports" className="mt-3 block text-sm font-medium text-red-600 underline">{t('reports')}</Link>
         {tab === 'users' && <Users selfId={user.id} onError={setError} />}
       </div>
     </main>
@@ -190,6 +191,14 @@ function Users({ selfId, onError }: { selfId: string; onError: (m: string) => vo
     } catch (e) { onError(errorMessage(e)); }
   };
 
+  const toggleVerified = async (id: string, verified: boolean) => {
+    try {
+      await api(`/admin/users/${id}/verified`, { method: 'PATCH', body: { verified } });
+      setItems((list) => list && list.map((u) => (u.id === id ? { ...u, verified } : u)));
+      onError('');
+    } catch (e) { onError(errorMessage(e)); }
+  };
+
   return (
     <div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchUsers')} className={inputCls} />
@@ -203,6 +212,11 @@ function Users({ selfId, onError }: { selfId: string; onError: (m: string) => vo
                 <p className="text-xs text-neutral-400">{t('housesCount')}: {u._count.properties}</p>
               </div>
               {u.id !== selfId && <Link href={`/messages/${u.id}`} className="ml-auto shrink-0 text-sm underline">{t('chatSend')}</Link>}
+              {u.role === 'OWNER' && (
+                <button onClick={() => toggleVerified(u.id, !u.verified)} className="shrink-0 text-sm underline">
+                  {u.verified ? '✓ ' + t('unverify') : t('verify')}
+                </button>
+              )}
               <select value={u.role} disabled={u.id === selfId} onChange={(e) => setRole(u.id, e.target.value as Role)}
                 className="shrink-0 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-sm disabled:opacity-50">
                 {ROLES.map((r) => <option key={r} value={r}>{t(('role_' + r) as Key)}</option>)}

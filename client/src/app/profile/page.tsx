@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LangToggle } from '@/components/AppHeader';
+import DeleteAccount from '@/components/DeleteAccount';
+import RentReminder from '@/components/RentReminder';
 import PropertyCard from '@/components/PropertyCard';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -64,8 +66,10 @@ export default function ProfilePage() {
 
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
+      <RentReminder />
       <Link href="/bookings" className={btnGhost + ' mt-6 block'}>{t('bookings')}</Link>
       <Link href="/leases" className={btnGhost + ' mt-2 block'}>{t('rentAndLeases')}</Link>
+      <Link href="/maintenance" className={btnGhost + ' mt-2 block'}>{t('repairs')}</Link>
 
       {isOwner && (
         <section className="mt-8">
@@ -86,6 +90,8 @@ export default function ProfilePage() {
       <Link href="/privacy" className="mt-8 block text-center text-sm text-neutral-500 underline">{t('privacy')}</Link>
 
       <button className={btnGhost + ' mt-4'} onClick={async () => { await logout(); router.replace('/'); }}>{t('logout')}</button>
+
+      {user.role !== 'ADMIN' && <DeleteAccount />}
     </main>
   );
 }

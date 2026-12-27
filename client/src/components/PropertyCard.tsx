@@ -19,7 +19,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
         {p.rentPeriod === 'NIGHTLY' && <span className="absolute right-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">{t('shortStay')}</span>}
       </div>
       <div className="p-4">
-        <p className="truncate font-semibold">{p.title}</p>
+        <p className="truncate font-semibold">{p.owner?.verified && <span title={t('verifiedOwner')} aria-label={t('verifiedOwner')} className="mr-1 text-green-600">✓</span>}{p.title}</p>
         <p className="truncate text-sm text-neutral-500">{t(p.type)} · {p.area}, {p.city}</p>
         <p className="mt-2 text-lg font-semibold">{tsh(p.rent)} <span className="text-sm font-normal text-neutral-500">{t(p.rentPeriod === 'NIGHTLY' ? 'perNight' : 'perMonth')}</span></p>
       </div>

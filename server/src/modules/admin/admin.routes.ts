@@ -68,7 +68,7 @@ router.get('/users', asyncHandler(async (req, res) => {
     orderBy: { createdAt: 'desc' },
     take: 200,
     select: {
-      id: true, name: true, email: true, phone: true, role: true, createdAt: true,
+      id: true, name: true, email: true, phone: true, role: true, verified: true, createdAt: true,
       _count: { select: { properties: true } },
     },
   });
@@ -84,6 +84,12 @@ router.patch('/users/:id/role', asyncHandler(async (req, res) => {
     select: { id: true, name: true, role: true },
   });
   res.json({ user });
+}));
+
+router.patch('/users/:id/verified', asyncHandler(async (req, res) => {
+  const verified = req.body?.verified === true;
+  await prisma.user.update({ where: { id: req.params.id }, data: { verified } });
+  res.json({ verified });
 }));
 
 export default router;

@@ -13,6 +13,8 @@ import inquiryRoutes from './modules/inquiries/inquiries.routes';
 import bookingRoutes from './modules/bookings/bookings.routes';
 import leaseRoutes from './modules/leases/leases.routes';
 import messageRoutes from './modules/messages/messages.routes';
+import reportRoutes from './modules/reports/reports.routes';
+import maintenanceRoutes from './modules/maintenance/maintenance.routes';
 import adminRoutes from './modules/admin/admin.routes';
 
 export const app = express();
@@ -32,6 +34,8 @@ api.use('/properties', propertyRoutes);
 api.use('/favorites', favoriteRoutes);
 api.use('/inquiries', inquiryRoutes);
 api.use('/admin', adminRoutes);
+api.use('/reports', reportRoutes);
+api.use('/maintenance', maintenanceRoutes);
 api.use('/messages', messageRoutes);
 api.use('/leases', leaseRoutes);
 api.use('/bookings', bookingRoutes);

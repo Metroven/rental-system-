@@ -80,6 +80,7 @@ router.get('/', asyncHandler(async (req, res) => {
       select: {
         id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true,
         lat: true, lng: true, status: true, rentPeriod: true, createdAt: true,
+        owner: { select: { verified: true } },
         images: { ...imagesCover, take: 1 },
       },
     }),
@@ -105,7 +106,7 @@ router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
     where: { id: req.params.id },
     include: {
       images: imagesCover,
-      owner: { select: { id: true, name: true, avatarUrl: true, phone: true } },
+      owner: { select: { id: true, name: true, avatarUrl: true, phone: true, verified: true } },
     },
   });
   if (!property) throw new AppError(404, 'House not found');
@@ -215,6 +216,7 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(asyn
     data: { status, banReason: status === 'BANNED' ? reason : null },
   });
   if (status === 'BANNED') {
+    await prisma.report.updateMany({ where: { propertyId: property.id }, data: { status: 'ACTIONED' } });
     await prisma.booking.updateMany({
       where: { propertyId: property.id, status: 'PENDING' }, data: { status: 'REJECTED' },
     });

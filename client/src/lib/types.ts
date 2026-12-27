@@ -23,6 +23,9 @@ export interface CardProperty {
   city: string;
   status?: string;
   rentPeriod?: RentPeriod;
+  lat?: number;
+  lng?: number;
+  owner?: { id?: string; name?: string; verified?: boolean };
   images: { url: string }[];
 }
 
@@ -37,7 +40,7 @@ export interface PropertyDetail extends PropertySummary {
   bathrooms: number;
   address: string;
   images: { id: string; url: string; isCover: boolean }[];
-  owner: { id: string; name: string; avatarUrl: string | null; phone: string | null };
+  owner: { id: string; name: string; avatarUrl: string | null; phone: string | null; verified?: boolean };
 }
 
 export interface InquiryItem {
@@ -58,6 +61,7 @@ export interface AdminStats {
 
 export interface AdminUser {
   id: string; name: string; email: string; phone: string | null; role: Role; createdAt: string;
+  verified?: boolean;
   _count: { properties: number };
 }
 
