@@ -21,6 +21,7 @@ export default function ProfilePage() {
   const [mine, setMine] = useState<CardProperty[]>([]);
   const [saved, setSaved] = useState<CardProperty[]>([]);
   const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   const isOwner = user?.role === 'OWNER' || user?.role === 'ADMIN';
 
@@ -37,8 +38,10 @@ export default function ProfilePage() {
   const uploadAvatar = async (file?: File) => {
     if (!file) return;
     const fd = new FormData();
+    setUploading(true); setError('');
     try { fd.append('avatar', await shrink(file, 600)); await api('/users/me/avatar', { form: fd }); await refresh(); setError(''); }
     catch (e) { setError(errorMessage(e)); }
+    finally { setUploading(false); if (fileRef.current) fileRef.current.value = ''; }
   };
 
   if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
@@ -59,6 +62,10 @@ export default function ProfilePage() {
             : <span className="text-3xl font-bold text-neutral-500">{user.name.charAt(0).toUpperCase()}</span>}
         </button>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => uploadAvatar(e.target.files?.[0])} />
+        <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
+          className="mt-3 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-sm font-medium disabled:opacity-60">
+          {uploading ? t('saving') : user.avatarUrl ? t('changePhoto') : t('uploadPhoto')}
+        </button>
         <p className="mt-3 text-xl font-bold">{user.name}</p>
         {user.phone && <p className="text-sm text-neutral-500">+{user.phone}</p>}
         <p className="text-sm text-neutral-500">{user.email}</p>
