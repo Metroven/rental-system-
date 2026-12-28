@@ -62,6 +62,10 @@ export default function HomePage() {
 
   const chooseRegion = (name: string) => { setRegion(name); setArea(''); };
 
+  const digits = (v: string) => v.replace(/\D/g, '');
+  const commas = (v: string) => (v ? Number(v).toLocaleString('en-US') : '');
+  const filterCount = [minPrice, maxPrice, rooms].filter(Boolean).length;
+
   const nearMe = () => {
     if (me) return setMe(null);
     setLocationError(false);
@@ -138,9 +142,47 @@ export default function HomePage() {
         ))}
       </div>
 
-      <button onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}
-        className="mt-2 text-sm font-medium text-neutral-600 underline underline-offset-4 sm:hidden">{t('filters')}</button>
-      <div className={`mt-2 gap-2 sm:grid sm:grid-cols-3 ${showFilters ? 'grid grid-cols-1' : 'hidden'}`}>
+      {/* Phones: one button that opens a compact panel. */}
+      <div className="mt-3 sm:hidden">
+        <button type="button" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}
+          className="flex w-full items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-medium">
+          <span className="flex items-center gap-2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+            {t('filters')}
+            {filterCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-taggi px-1 text-xs">{filterCount}</span>}
+          </span>
+          <span aria-hidden="true" className={`text-neutral-400 transition ${showFilters ? 'rotate-180' : ''}`}>▾</span>
+        </button>
+
+        {showFilters && (
+          <div className="mt-2 rounded-2xl bg-white p-4">
+            <p className="text-sm font-semibold">{t('price')} (Tsh)</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <input value={commas(minPrice)} onChange={(e) => setMinPrice(digits(e.target.value))} inputMode="numeric"
+                placeholder={t('minPrice')} aria-label={t('minPrice')} className={inputCls} />
+              <input value={commas(maxPrice)} onChange={(e) => setMaxPrice(digits(e.target.value))} inputMode="numeric"
+                placeholder={t('maxPrice')} aria-label={t('maxPrice')} className={inputCls} />
+            </div>
+
+            <p className="mt-4 text-sm font-semibold">{t('rooms')}</p>
+            <div className="mt-2 grid grid-cols-7 gap-1.5">
+              {['', '1', '2', '3', '4', '5', '6'].map((n) => (
+                <button type="button" key={n} onClick={() => setRooms(n)} aria-pressed={rooms === n}
+                  className={`h-10 rounded-xl text-sm font-medium ${rooms === n ? 'bg-[#1d1d1f] text-white' : 'bg-neutral-100 text-neutral-700'}`}>
+                  {n || t('all')}
+                </button>
+              ))}
+            </div>
+
+            {filterCount > 0 && (
+              <button type="button" onClick={() => { setMinPrice(''); setMaxPrice(''); setRooms(''); }}
+                className="mt-4 w-full text-center text-sm font-medium text-neutral-500 underline underline-offset-4">{t('clearFilters')}</button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2 hidden grid-cols-3 gap-2 sm:grid">
         <input value={minPrice} onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
           placeholder={t('minPrice')} aria-label={t('minPrice')} className={inputCls} />
         <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
