@@ -1,5 +1,5 @@
 /** Makes a photo small before it is uploaded, so phones use less data. Falls back to the original file. */
-export async function shrink(file: File, max = 1600, quality = 0.8): Promise<File> {
+export async function shrink(file: File, max = 2048, quality = 0.9): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
@@ -24,4 +24,13 @@ export async function shrink(file: File, max = 1600, quality = 0.8): Promise<Fil
 export function sized(url: string, width: number, extra = 'f_auto,q_auto,c_limit') {
   if (!url.startsWith('https://res.cloudinary.com/')) return url;
   return url.replace('/image/upload/', `/image/upload/${extra},w_${width}/`);
+}
+
+/**
+ * House photos, automatically improved by Cloudinary: better colour and light, then sharpened.
+ * The stored original is never changed.
+ */
+export function enhanced(url: string, width: number) {
+  if (!url.startsWith('https://res.cloudinary.com/')) return url;
+  return url.replace('/image/upload/', `/image/upload/c_limit,w_${width}/e_improve/e_sharpen:60/f_auto,q_auto:good/`);
 }

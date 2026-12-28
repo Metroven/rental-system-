@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/lib/i18n';
-import { sized } from '@/lib/image';
+import { enhanced, sized } from '@/lib/image';
 
 interface Props { images: { id: string; url: string }[]; alt: string }
 
@@ -32,7 +32,7 @@ function Slider({ images, alt, index, onIndex, fit, width, onOpen }: Props & {
         }}>
         {images.map((im, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={im.id} src={sized(im.url, width)} alt={alt} onClick={onOpen} loading={i === 0 ? 'eager' : 'lazy'}
+          <img key={im.id} src={enhanced(im.url, width)} alt={alt} onClick={onOpen} loading={i === 0 ? 'eager' : 'lazy'}
             className={`h-full w-full shrink-0 snap-center ${fit}`} />
         ))}
       </div>
@@ -65,7 +65,7 @@ export default function Gallery({ images, alt }: Props) {
   return (
     <>
       <div className="relative aspect-[4/3] bg-neutral-100">
-        <Slider images={images} alt={alt} index={active} onIndex={setIndex} fit="object-cover" width={1000} onOpen={() => setFull(true)} />
+        <Slider images={images} alt={alt} index={active} onIndex={setIndex} fit="object-cover" width={1200} onOpen={() => setFull(true)} />
         {counter}
       </div>
 

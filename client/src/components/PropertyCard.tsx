@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CardProperty } from '@/lib/types';
 import { tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
-import { sized } from '@/lib/image';
+import { enhanced } from '@/lib/image';
 
 export default function PropertyCard({ p }: { p: CardProperty }) {
   const { t } = useLang();
@@ -15,7 +15,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
       className="group block overflow-hidden rounded-3xl bg-white shadow-[0_2px_16px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.10)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {img && <img src={sized(img, 700)} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />}
+        {img && <img src={enhanced(img, 800)} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />}
         {badge && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium backdrop-blur">{badge}</span>}
         {p.rentPeriod === 'NIGHTLY' && <span className="absolute right-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">{t('shortStay')}</span>}
       </div>
