@@ -60,6 +60,8 @@ export default function HomePage() {
   const chip = (active: boolean) =>
     `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-[#1d1d1f] text-white' : 'bg-white text-neutral-600'}`;
 
+  const chooseRegion = (name: string) => { setRegion(name); setArea(''); };
+
   const nearMe = () => {
     if (me) return setMe(null);
     setLocationError(false);
@@ -104,21 +106,28 @@ export default function HomePage() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className={inputCls + ' pl-10'} />
       </div>
 
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-        <button className={chip(region === '')} onClick={() => { setRegion(''); setArea(''); }}>{t('allRegions')}</button>
+      {/* Phones: two dropdowns side by side. Larger screens: every region as a button. */}
+      <div className="mt-3 hidden flex-wrap justify-center gap-2 sm:flex">
+        <button className={chip(region === '')} onClick={() => chooseRegion('')}>{t('allRegions')}</button>
         {REGIONS.map((x) => (
-          <button key={x.name} className={chip(region === x.name)} onClick={() => { setRegion(x.name); setArea(''); }}>{x.name}</button>
+          <button key={x.name} className={chip(region === x.name)} onClick={() => chooseRegion(x.name)}>{x.name}</button>
         ))}
       </div>
 
-      {region && (
-        <select value={area} onChange={(e) => setArea(e.target.value)} aria-label={t('area')} className={inputCls + ' mt-2'}>
-          <option value="">{t('allAreas')}</option>
-          {areas.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+      <div className={`mt-3 grid gap-2 sm:mt-2 ${region ? 'grid-cols-2 sm:grid-cols-1' : 'grid-cols-1 sm:hidden'}`}>
+        <select value={region} onChange={(e) => chooseRegion(e.target.value)} aria-label={t('region')} className={inputCls + ' sm:hidden'}>
+          <option value="">{t('allRegions')}</option>
+          {REGIONS.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
         </select>
-      )}
+        {region && (
+          <select value={area} onChange={(e) => setArea(e.target.value)} aria-label={t('area')} className={inputCls}>
+            <option value="">{t('allAreas')}</option>
+            {areas.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+          </select>
+        )}
+      </div>
 
-      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+      <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
         <button className={chip(type === '')} onClick={() => setType('')}>{t('all')}</button>
         {TYPES.map((x) => (
           <button key={x} className={chip(type === x)} onClick={() => {
