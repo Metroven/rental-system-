@@ -44,7 +44,7 @@ router.get('/properties', asyncHandler(async (req, res) => {
     orderBy: { createdAt: 'desc' },
     take: 200,
     select: {
-      id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true, status: true, rentPeriod: true, banReason: true,
+      id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true, status: true, rentPeriod: true, banReason: true, featuredUntil: true,
       images: { orderBy: { isCover: 'desc' }, take: 1, select: { url: true } },
       owner: { select: { id: true, name: true } },
     },

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { tsh } from '@/lib/format';
+import { isFeatured, tsh } from '@/lib/format';
 import { Key, useLang } from '@/lib/i18n';
 import { sized } from '@/lib/image';
 import { AdminProperty, AdminStats, AdminUser, Role } from '@/lib/types';
@@ -111,6 +111,15 @@ function Listings({ onError }: { onError: (m: string) => void }) {
     } catch (e) { onError(errorMessage(e)); }
   };
 
+  const promote = async (id: string, days: number) => {
+    if (!window.confirm(days ? `${t('confirmPromote')} (${days} ${t('days')})` : t('confirmStopPromote'))) return;
+    try {
+      await api(`/properties/${id}/feature`, { method: 'PATCH', body: { days } });
+      onError('');
+      load();
+    } catch (e) { onError(errorMessage(e)); }
+  };
+
   const ban = async (id: string) => {
     const reason = window.prompt(t('banReason'))?.trim();
     if (!reason) return;
@@ -145,6 +154,7 @@ function Listings({ onError }: { onError: (m: string) => void }) {
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[p.status ?? ''] ?? ''}`}>{t(('st_' + p.status) as Key)}</span>
                   </div>
                   <p className="truncate text-sm text-neutral-500">{p.area} · {tsh(p.rent)} · {t('owner')}: {p.owner.name}</p>
+                  {isFeatured(p) && <p className="mt-1 text-sm font-medium text-amber-700">★ {t('promotedUntil')} {new Date(p.featuredUntil!).toLocaleDateString('en-GB')}</p>}
                   {p.banReason && <p className="mt-1 text-sm text-red-700">{p.banReason}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {p.status === 'BANNED' ? (
@@ -157,6 +167,14 @@ function Listings({ onError }: { onError: (m: string) => void }) {
                         <button onClick={() => ban(p.id)} className="rounded-full bg-red-600 px-3 py-1.5 text-sm font-medium text-white">{t('ban')}</button>
                       </>
                     )}
+                    {p.status === 'AVAILABLE' && (
+                      <select value="" onChange={(e) => e.target.value && promote(p.id, Number(e.target.value))} aria-label={t('promote')}
+                        className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium">
+                        <option value="">★ {t('promote')}</option>
+                        {[7, 14, 30, 90].map((d) => <option key={d} value={d}>{d} {t('days')}</option>)}
+                      </select>
+                    )}
+                    {isFeatured(p) && <button onClick={() => promote(p.id, 0)} className="text-sm text-red-600 underline">{t('stopPromote')}</button>}
                     <Link href={`/properties/${p.id}`} className="text-sm underline">{t('view')}</Link>
                   </div>
                 </div>

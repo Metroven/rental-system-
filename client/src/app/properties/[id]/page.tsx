@@ -12,7 +12,7 @@ import PhotoManager from '@/components/PhotoManager';
 import PropertyMap from '@/components/PropertyMap';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { tsh } from '@/lib/format';
+import { isFeatured, tsh } from '@/lib/format';
 import { Key, useLang } from '@/lib/i18n';
 import { PropertyDetail } from '@/lib/types';
 import { btnGhost, btnPrimary } from '@/lib/ui';
@@ -117,6 +117,8 @@ export default function PropertyPage() {
         <div>
           <h1 className="text-2xl font-bold">{property.title}</h1>
           {property.owner.verified && <span className="mr-2 mt-1 inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">✓ {t('verifiedOwner')}</span>}
+          {isFeatured(property) && <span className="mr-2 mt-1 inline-block rounded-full bg-taggi px-2.5 py-0.5 text-xs font-semibold text-black">★ {t('sponsored')}</span>}
+          {canManage && isFeatured(property) && <p className="mt-1 text-xs text-neutral-500">{t('promotedUntil')} {new Date(property.featuredUntil!).toLocaleDateString('en-GB')}</p>}
           {isRented && <span className="mt-1 inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">{t('rented')}</span>}
           <p className="mt-1 text-xl font-semibold">{tsh(property.rent)} <span className="text-sm font-normal text-neutral-500">{t(property.rentPeriod === 'NIGHTLY' ? 'perNight' : 'perMonth')}</span></p>
           <p className="mt-1 text-sm text-neutral-500">{t(property.type)} · {t('rooms')} {property.rooms} · {t('bathrooms')} {property.bathrooms} · {property.area}, {property.city}</p>

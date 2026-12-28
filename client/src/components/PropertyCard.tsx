@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { CardProperty } from '@/lib/types';
-import { tsh } from '@/lib/format';
+import { isFeatured, tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
 import { enhanced } from '@/lib/image';
 
@@ -17,6 +17,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {img && <img src={enhanced(img, 800)} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />}
         {badge && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium backdrop-blur">{badge}</span>}
+        {isFeatured(p) && <span className="absolute bottom-3 left-3 rounded-full bg-taggi px-3 py-1 text-xs font-semibold text-black">★ {t('sponsored')}</span>}
         {p.rentPeriod === 'NIGHTLY' && <span className="absolute right-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">{t('shortStay')}</span>}
       </div>
       <div className="p-4">

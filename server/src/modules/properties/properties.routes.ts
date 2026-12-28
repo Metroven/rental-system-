@@ -73,21 +73,31 @@ router.get('/', asyncHandler(async (req, res) => {
     where.lng = { gte: f.west, lte: f.east };
   }
 
-  const [items, total] = await Promise.all([
-    prisma.property.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (f.page - 1) * f.limit,
-      take: f.limit,
-      select: {
-        id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true,
-        lat: true, lng: true, status: true, rentPeriod: true, createdAt: true,
-        owner: { select: { verified: true } },
-        images: { ...imagesCover, take: 1 },
-      },
-    }),
+  // Promoted houses (paid for, not yet expired) come first. Both groups respect the search filters.
+  const now = new Date();
+  const promoted: Prisma.PropertyWhereInput = { AND: [where, { featuredUntil: { gt: now } }] };
+  const ordinary: Prisma.PropertyWhereInput = { AND: [where, { OR: [{ featuredUntil: null }, { featuredUntil: { lte: now } }] }] };
+  const select = {
+    id: true, title: true, type: true, rooms: true, rent: true, area: true, city: true,
+    lat: true, lng: true, status: true, rentPeriod: true, createdAt: true, featuredUntil: true,
+    owner: { select: { verified: true } },
+    images: { ...imagesCover, take: 1 },
+  };
+  const skip = (f.page - 1) * f.limit;
+  const [promotedCount, total] = await Promise.all([
+    prisma.property.count({ where: promoted }),
     prisma.property.count({ where }),
   ]);
+  const first = await prisma.property.findMany({
+    where: promoted, orderBy: { featuredUntil: 'desc' }, skip, take: f.limit, select,
+  });
+  const rest = first.length < f.limit
+    ? await prisma.property.findMany({
+        where: ordinary, orderBy: { createdAt: 'desc' },
+        skip: Math.max(skip - promotedCount, 0), take: f.limit - first.length, select,
+      })
+    : [];
+  const items = [...first, ...rest];
 
   res.json({ items, total, page: f.page, pages: Math.ceil(total / f.limit) });
 }));
@@ -205,6 +215,20 @@ router.delete('/:id/images/:imageId', requireAuth, requireRole('OWNER', 'ADMIN')
   res.json({ message: 'Photo removed' });
 }));
 
+// ---------- admin: paid promotion ----------
+router.patch('/:id/feature', requireAuth, requireRole('ADMIN'), asyncHandler(async (req, res) => {
+  const { days } = z.object({ days: z.number().int().min(0).max(365) }).parse(req.body); // 0 stops it
+  const current = await prisma.property.findUnique({ where: { id: req.params.id } });
+  if (!current) throw new AppError(404, 'House not found');
+  if (days > 0 && current.status !== 'AVAILABLE') throw new AppError(400, 'Only available houses can be promoted');
+
+  // Paying again while still promoted adds the days on top of what is left.
+  const from = Math.max(Date.now(), current.featuredUntil?.getTime() ?? 0);
+  const featuredUntil = days === 0 ? null : new Date(from + days * 24 * 60 * 60 * 1000);
+  const property = await prisma.property.update({ where: { id: current.id }, data: { featuredUntil } });
+  res.json({ property });
+}));
+
 // ---------- admin moderation (approve, hide, ban) ----------
 router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(async (req, res) => {
   const { status, reason } = z.object({
@@ -215,7 +239,10 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(asyn
 
   const property = await prisma.property.update({
     where: { id: req.params.id },
-    data: { status, banReason: status === 'BANNED' ? reason : null },
+    data: {
+      status, banReason: status === 'BANNED' ? reason : null,
+      ...(status === 'BANNED' ? { featuredUntil: null } : {}),
+    },
   });
   if (status === 'BANNED') {
     await prisma.report.updateMany({ where: { propertyId: property.id }, data: { status: 'ACTIONED' } });

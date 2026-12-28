@@ -23,6 +23,7 @@ export interface CardProperty {
   city: string;
   status?: string;
   rentPeriod?: RentPeriod;
+  featuredUntil?: string | null;
   lat?: number;
   lng?: number;
   owner?: { id?: string; name?: string; verified?: boolean };
