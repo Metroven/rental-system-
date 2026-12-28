@@ -75,6 +75,32 @@ export const REGIONS: Region[] = [
       { name: 'Paje', lat: -6.266, lng: 39.535 },
     ],
   },
+  {
+    name: 'Morogoro', lat: -6.8235, lng: 37.6611,
+    areas: [
+      { name: 'Kihonda', lat: -6.773, lng: 37.66 },
+      { name: 'Mazimbu', lat: -6.8, lng: 37.65 },
+      { name: 'Forest', lat: -6.832, lng: 37.675 },
+      { name: 'Kilakala', lat: -6.84, lng: 37.65 },
+      { name: 'Mafiga', lat: -6.82, lng: 37.645 },
+      { name: 'Bigwa', lat: -6.84, lng: 37.72 },
+      { name: 'Mzumbe', lat: -6.92, lng: 37.57 },
+    ],
+  },
+  {
+    name: 'Kilimanjaro', lat: -3.349, lng: 37.34,
+    areas: [
+      { name: 'Moshi', lat: -3.349, lng: 37.34 },
+      { name: 'Shanty Town', lat: -3.325, lng: 37.335 },
+      { name: 'Majengo', lat: -3.355, lng: 37.33 },
+      { name: 'Rau', lat: -3.31, lng: 37.36 },
+      { name: 'Pasua', lat: -3.365, lng: 37.355 },
+      { name: 'Himo', lat: -3.385, lng: 37.55 },
+      { name: "Bomang'ombe", lat: -3.33, lng: 37.15 },
+      { name: 'Marangu', lat: -3.28, lng: 37.52 },
+      { name: 'Same', lat: -4.07, lng: 37.73 },
+    ],
+  },
 ];
 
 export const DAR_CENTER = { lat: -6.7924, lng: 39.2083 };

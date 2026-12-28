@@ -1,5 +1,5 @@
 export type Role = 'ADMIN' | 'OWNER' | 'CLIENT';
-export type PropertyType = 'ROOM' | 'APARTMENT' | 'HOUSE';
+export type PropertyType = 'ROOM' | 'APARTMENT' | 'HOUSE' | 'HOSTEL' | 'HOTEL';
 
 export interface User {
   id: string;

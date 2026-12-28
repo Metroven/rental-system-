@@ -12,7 +12,7 @@ import { useLang } from '@/lib/i18n';
 import { PropertySummary, PropertyType, RentPeriod } from '@/lib/types';
 import { inputCls } from '@/lib/ui';
 
-const TYPES: PropertyType[] = ['ROOM', 'APARTMENT', 'HOUSE'];
+const TYPES: PropertyType[] = ['ROOM', 'APARTMENT', 'HOUSE', 'HOSTEL', 'HOTEL'];
 
 export default function HomePage() {
   const { t } = useLang();
@@ -121,7 +121,11 @@ export default function HomePage() {
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
         <button className={chip(type === '')} onClick={() => setType('')}>{t('all')}</button>
         {TYPES.map((x) => (
-          <button key={x} className={chip(type === x)} onClick={() => setType(x)}>{t(x)}</button>
+          <button key={x} className={chip(type === x)} onClick={() => {
+            setType(x);
+            // Hotels are priced per night, so show the short-stay list.
+            if (x === 'HOTEL' && period !== 'NIGHTLY') { setPeriod('NIGHTLY'); setMinPrice(''); setMaxPrice(''); }
+          }}>{t(x)}</button>
         ))}
       </div>
 

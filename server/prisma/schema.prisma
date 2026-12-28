@@ -17,6 +17,8 @@ enum PropertyType {
   ROOM
   APARTMENT
   HOUSE
+  HOSTEL
+  HOTEL
 }
 
 enum PropertyStatus {

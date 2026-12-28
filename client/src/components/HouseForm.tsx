@@ -12,7 +12,7 @@ import { ELECTRICITY, WATER } from '@/lib/movein';
 import { PropertyDetail, PropertyType, RentPeriod } from '@/lib/types';
 import { btnPrimary, inputCls } from '@/lib/ui';
 
-const TYPES: PropertyType[] = ['ROOM', 'APARTMENT', 'HOUSE'];
+const TYPES: PropertyType[] = ['ROOM', 'APARTMENT', 'HOUSE', 'HOSTEL', 'HOTEL'];
 const OTHER = '__other';
 
 /** Used both to add a new house and, when `house` is given, to edit one. */
@@ -167,7 +167,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
 
         <div className="grid grid-cols-3 gap-2">
           {TYPES.map((x) => (
-            <button type="button" key={x} onClick={() => setType(x)}
+            <button type="button" key={x} onClick={() => { setType(x); if (!house && x === 'HOTEL') setRentPeriod('NIGHTLY'); }}
               className={`rounded-xl border py-2.5 text-sm font-medium ${type === x ? 'border-taggi bg-taggi/20' : 'border-neutral-200'}`}>{t(x)}</button>
           ))}
         </div>
