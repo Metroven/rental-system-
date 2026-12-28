@@ -2,7 +2,8 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import PinPicker, { LatLng } from '@/components/PinPicker';
+import LocationField from '@/components/LocationField';
+import { LatLng } from '@/lib/location';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { DAR_CENTER, REGIONS } from '@/lib/areas';
@@ -34,6 +35,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
   const [areaChoice, setAreaChoice] = useState(house ? (knownArea ? house.area : OTHER) : '');
   const [otherArea, setOtherArea] = useState(house && !knownArea ? house.area : '');
   const [pin, setPin] = useState<LatLng>(house ? { lat: house.lat, lng: house.lng } : DAR_CENTER);
+  const [exactPin, setExactPin] = useState(false); // set by the owner, so do not overwrite it
   const [rentPeriod, setRentPeriod] = useState<RentPeriod>(house?.rentPeriod ?? 'MONTHLY');
   const [costs, setCosts] = useState({ water: house?.water ?? '', electricity: house?.electricity ?? '' });
   const [preparing, setPreparing] = useState(false);
@@ -51,7 +53,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
   const chooseArea = (name: string) => {
     setAreaChoice(name);
     const a = areas.find((x) => x.name === name);
-    if (a) setPin({ lat: a.lat, lng: a.lng });
+    if (a && !exactPin) setPin({ lat: a.lat, lng: a.lng });
   };
 
   const chooseRegion = (name: string) => {
@@ -60,6 +62,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
     setRegionName(name);
     setAreaChoice('');
     setOtherArea('');
+    setExactPin(false); // a new region means the old spot is wrong
     setPin({ lat: region.lat, lng: region.lng });
   };
 
@@ -205,10 +208,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
         <input value={form.address} onChange={set('address')} placeholder={t('address')} className={inputCls} />
         <textarea value={form.description} onChange={set('description')} rows={3} placeholder={t('descPlaceholder')} className={inputCls} />
 
-        <div>
-          <p className="mb-1.5 text-sm text-neutral-500">{t('mapTitle')}: {t('pinHint')}</p>
-          <PinPicker value={pin} onChange={setPin} />
-        </div>
+        <LocationField value={pin} approximate={!house && !exactPin} onChange={(v) => { setPin(v); setExactPin(true); }} />
 
         {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {savedId ? (
