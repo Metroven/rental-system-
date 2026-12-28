@@ -1,4 +1,5 @@
 'use client';
+import PasswordInput from '@/components/PasswordInput';
 import { FormEvent, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import { useLang } from '@/lib/i18n';
@@ -27,7 +28,7 @@ export default function DeleteAccount() {
   return (
     <form onSubmit={submit} className="mt-4 space-y-2 rounded-2xl bg-red-50 p-4">
       <p className="text-sm text-red-800">{t('deleteWarning')}</p>
-      <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} autoComplete="current-password" className={inputCls} />
+      <PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} autoComplete="current-password" />
       {error && <p className="text-sm text-red-700">{error}</p>}
       <button disabled={busy} className="w-full rounded-full bg-red-600 py-3 font-semibold text-white disabled:opacity-60">{t('deleteAccount')}</button>
     </form>

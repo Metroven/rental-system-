@@ -1,4 +1,5 @@
 'use client';
+import PasswordInput from '@/components/PasswordInput';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -38,7 +39,7 @@ export default function LoginPage() {
       <h1 className="mb-5 text-3xl font-bold">{t('login')}</h1>
       <form onSubmit={submit} className="space-y-3">
         <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t('emailOrPhone')} autoComplete="username" required className={inputCls} />
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} autoComplete="current-password" required className={inputCls} />
+        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} autoComplete="current-password" required />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button className={btnPrimary} disabled={busy}>{busy ? t('loading') : t('login')}</button>
       </form>

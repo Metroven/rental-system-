@@ -1,4 +1,5 @@
 'use client';
+import PasswordInput from '@/components/PasswordInput';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -40,7 +41,7 @@ export default function RegisterPage() {
         <input value={form.name} onChange={set('name')} placeholder={t('name')} required className={inputCls} />
         <input value={form.phone} onChange={set('phone')} placeholder={t('phone')} inputMode="tel" className={inputCls} />
         <input type="email" value={form.email} onChange={set('email')} placeholder={t('email')} required className={inputCls} />
-        <input type="password" value={form.password} onChange={set('password')} placeholder={t('password')} minLength={8} required className={inputCls} />
+        <PasswordInput value={form.password} onChange={set('password')} placeholder={t('password')} minLength={8} required />
         <div>
           <p className="mb-1.5 text-sm text-neutral-500">{t('iAm')}</p>
           <div className="grid grid-cols-2 gap-2">
