@@ -6,7 +6,7 @@ import BookingSheet from '@/components/BookingSheet';
 import ContactSheet from '@/components/ContactSheet';
 import ReportButton from '@/components/ReportButton';
 import Gallery from '@/components/Gallery';
-import MoveInCosts from '@/components/MoveInCosts';
+import Utilities from '@/components/Utilities';
 import ShareButton from '@/components/ShareButton';
 import PhotoManager from '@/components/PhotoManager';
 import PropertyMap from '@/components/PropertyMap';
@@ -124,7 +124,7 @@ export default function PropertyPage() {
 
         {property.status === 'AVAILABLE' && <ShareButton property={property} />}
 
-        <MoveInCosts property={property} />
+        <Utilities property={property} />
 
         <div>
           <h2 className="mb-1 font-semibold">{t('description')}</h2>

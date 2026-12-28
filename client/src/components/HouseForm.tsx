@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { DAR_CENTER, REGIONS } from '@/lib/areas';
 import { Key, useLang } from '@/lib/i18n';
 import { shrink } from '@/lib/image';
-import { ELECTRICITY, WATER } from '@/lib/movein';
+import { ELECTRICITY, WATER } from '@/lib/utilities';
 import { PropertyDetail, PropertyType, RentPeriod } from '@/lib/types';
 import { btnPrimary, inputCls } from '@/lib/ui';
 
@@ -35,11 +35,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
   const [otherArea, setOtherArea] = useState(house && !knownArea ? house.area : '');
   const [pin, setPin] = useState<LatLng>(house ? { lat: house.lat, lng: house.lng } : DAR_CENTER);
   const [rentPeriod, setRentPeriod] = useState<RentPeriod>(house?.rentPeriod ?? 'MONTHLY');
-  const text = (v: string | number | null | undefined) => (v === null || v === undefined ? '' : String(Number(v)));
-  const [costs, setCosts] = useState({
-    monthsUpfront: text(house?.monthsUpfront), deposit: text(house?.deposit), agentFee: text(house?.agentFee),
-    water: house?.water ?? '', electricity: house?.electricity ?? '',
-  });
+  const [costs, setCosts] = useState({ water: house?.water ?? '', electricity: house?.electricity ?? '' });
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -67,7 +63,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
     setPin({ lat: region.lat, lng: region.lng });
   };
 
-  const setCost = (k: keyof typeof costs) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setCosts({ ...costs, [k]: e.target.value });
+  const setCost = (k: keyof typeof costs) => (e: React.ChangeEvent<HTMLSelectElement>) => setCosts({ ...costs, [k]: e.target.value });
 
   const addFiles = async (input: HTMLInputElement) => {
     const picked = Array.from(input.files ?? []).slice(0, 8);
@@ -95,9 +91,8 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
     const area = areaChoice === OTHER ? otherArea.trim() : areaChoice;
     if (!area) return setError(t('chooseArea'));
     setBusy(true); setError('');
-    // Empty fields are sent as null so that an owner can clear them. Short stays have no move-in costs.
+    // Empty choices are sent as null so that an owner can clear them. Short stays do not list utilities.
     const monthly = rentPeriod === 'MONTHLY';
-    const amount = (v: string) => (monthly && v.trim() !== '' ? Number(v) : null);
     try {
       const rooms = Number(form.rooms);
       const r = await api<{ property: { id: string } }>(house ? `/properties/${house.id}` : '/properties', {
@@ -107,7 +102,6 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
           description: form.description.trim() || `${t(type)}, ${area}. ${t('rooms')}: ${rooms}.`,
           type, rentPeriod, rooms, bathrooms: Number(form.bathrooms), rent: Number(form.rent),
           address: form.address.trim() || area, city: regionName, area, lat: pin.lat, lng: pin.lng,
-          monthsUpfront: amount(costs.monthsUpfront), deposit: amount(costs.deposit), agentFee: amount(costs.agentFee),
           water: (monthly && costs.water) || null, electricity: (monthly && costs.electricity) || null,
         },
       });
@@ -196,13 +190,8 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
 
         {rentPeriod === 'MONTHLY' && (
           <fieldset className="space-y-2 rounded-2xl bg-white p-4">
-            <legend className="float-left mb-2 w-full font-semibold">{t('moveInCosts')} <span className="text-xs font-normal text-neutral-400">({t('optional')})</span></legend>
-            <input type="number" min={1} max={24} value={costs.monthsUpfront} onChange={setCost('monthsUpfront')} placeholder={t('monthsUpfront')} aria-label={t('monthsUpfront')} className={inputCls + ' clear-left'} />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="number" min={0} value={costs.deposit} onChange={setCost('deposit')} placeholder={`${t('deposit')} (Tsh)`} aria-label={t('deposit')} className={inputCls} />
-              <input type="number" min={0} value={costs.agentFee} onChange={setCost('agentFee')} placeholder={`${t('agentFee')} (Tsh)`} aria-label={t('agentFee')} className={inputCls} />
-            </div>
-            <select value={costs.water} onChange={setCost('water')} aria-label={t('water')} className={inputCls}>
+            <legend className="float-left mb-2 w-full font-semibold">{t('utilities')} <span className="text-xs font-normal text-neutral-400">({t('optional')})</span></legend>
+            <select value={costs.water} onChange={setCost('water')} aria-label={t('water')} className={inputCls + ' clear-left'}>
               <option value="">{t('water')}: -</option>
               {WATER.map((x) => <option key={x} value={x}>{t('water')}: {t(('water_' + x) as Key)}</option>)}
             </select>

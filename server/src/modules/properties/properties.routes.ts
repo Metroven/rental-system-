@@ -28,9 +28,6 @@ const propertySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
   rentPeriod: z.nativeEnum(RentPeriod).optional(),
-  monthsUpfront: z.number().int().min(1).max(24).nullable().optional(),
-  deposit: z.number().min(0).max(1_000_000_000).nullable().optional(),
-  agentFee: z.number().min(0).max(1_000_000_000).nullable().optional(),
   water: z.enum(['INCLUDED', 'SEPARATE', 'SHARED']).nullable().optional(),
   electricity: z.enum(['INCLUDED', 'OWN_METER', 'SHARED']).nullable().optional(),
 });
