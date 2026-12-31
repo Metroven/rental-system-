@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -46,7 +47,7 @@ export default function PropertyPage() {
   };
 
   if (error && !property) return <main className="p-6 text-center text-red-600">{error}</main>;
-  if (!property) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (!property) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   const images = property.images;
   const isOwn = user?.id === property.owner.id;

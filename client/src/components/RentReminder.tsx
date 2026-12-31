@@ -5,10 +5,10 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
-import { amountOwed } from '@/lib/rent';
+import { amountOwed, unpaidMonths } from '@/lib/rent';
 import { LeaseItem } from '@/lib/types';
 
-/** Shows a tenant what they owe, or that next month's rent is nearly due. */
+/** Shows a tenant which house they owe rent for, or for which next month's rent is nearly due. */
 export default function RentReminder() {
   const { user } = useAuth();
   const { t } = useLang();
@@ -19,16 +19,28 @@ export default function RentReminder() {
     api<{ items: LeaseItem[] }>('/leases/mine').then((r) => setLeases(r.items)).catch(() => {});
   }, [user]);
 
-  const owed = leases.reduce((sum, l) => sum + amountOwed(l), 0);
   const now = new Date();
   const nextFirst = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const soon = (nextFirst.getTime() - now.getTime()) / 86_400_000 <= 5
-    && leases.some((l) => l.status === 'ACTIVE' && new Date(l.endDate) > nextFirst);
-  if (owed <= 0 && !soon) return null;
+  const nearMonthEnd = (nextFirst.getTime() - now.getTime()) / 86_400_000 <= 5;
+
+  const alerts = leases
+    .map((lease) => ({
+      lease,
+      owed: amountOwed(lease),
+      soon: nearMonthEnd && lease.status === 'ACTIVE' && new Date(lease.endDate) > nextFirst,
+    }))
+    .filter((a) => a.owed > 0 || a.soon);
+  if (alerts.length === 0) return null;
 
   return (
-    <Link href="/leases" className={`mt-4 block rounded-2xl p-4 text-sm font-medium ${owed > 0 ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`}>
-      {owed > 0 ? `${t('rentDue')}: ${tsh(owed)}` : t('rentSoon')}
-    </Link>
+    <div className="mt-4 space-y-2">
+      {alerts.map(({ lease, owed }) => (
+        <Link key={lease.id} href="/leases" className={`drop block rounded-2xl p-4 text-sm ${owed > 0 ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`}>
+          <p className="font-semibold">{owed > 0 ? `${t('rentDue')}: ${tsh(owed)}` : t('rentSoon')}</p>
+          <p className="mt-0.5">{lease.property.title} · {lease.property.area}, {lease.property.city}</p>
+          {owed > 0 && <p className="text-xs opacity-75">{t('unpaidMonths')}: {unpaidMonths(lease).join(', ')}</p>}
+        </Link>
+      ))}
+    </div>
   );
 }

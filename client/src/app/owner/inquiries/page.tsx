@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,7 +27,7 @@ export default function InboxPage() {
       .catch((e) => setError(errorMessage(e)));
   }, [allowed]);
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
   if (!allowed) return <main className="mx-auto max-w-sm px-6 pt-16 text-center text-neutral-600">{t('ownersOnly')}</main>;
 
   const when = (iso: string) =>
@@ -36,7 +37,7 @@ export default function InboxPage() {
     <main className="mx-auto max-w-2xl px-5 pt-6">
       <h1 className="text-2xl font-bold">{t('contactRequests')}</h1>
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {items === null && !error && <p className="py-10 text-center text-neutral-400">{t('loading')}</p>}
+      {items === null && !error && <Loader />}
       {items?.length === 0 && <p className="py-10 text-center text-neutral-400">{t('noInquiries')}</p>}
 
       <div className="mt-4 space-y-3">

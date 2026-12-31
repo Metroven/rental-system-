@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useRef } from 'react';
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { useLang } from '@/lib/i18n';
@@ -19,7 +20,7 @@ function Inner({ value, onChange, height = 300, focus = 0 }: Props) {
   // After GPS or a pasted link, zoom in close enough to see the building.
   useEffect(() => { if (focus) mapRef.current?.setZoom(18); }, [focus]);
 
-  if (!isLoaded) return <div style={{ height }} className="flex items-center justify-center rounded-2xl bg-neutral-100 text-sm text-neutral-500">{t('loading')}</div>;
+  if (!isLoaded) return <div style={{ height }} className="flex items-center justify-center rounded-2xl bg-neutral-100 text-sm text-neutral-500"><Loader /></div>;
 
   const pick = (e: google.maps.MapMouseEvent) => {
     if (e.latLng) onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() });

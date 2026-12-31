@@ -95,6 +95,7 @@ export interface LeaseItem {
   endDate: string;
   monthlyRent: string;
   status: 'ACTIVE' | 'ENDED';
+  remindedAt?: string | null;
   property: { id: string; title: string; area: string; city: string; ownerId: string; owner: { name: string } };
   tenant: { id: string; name: string; phone: string | null };
   payments: Payment[];

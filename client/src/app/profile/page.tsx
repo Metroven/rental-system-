@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -44,7 +45,7 @@ export default function ProfilePage() {
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ''; }
   };
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-5">

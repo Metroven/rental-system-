@@ -183,6 +183,7 @@ model Lease {
   endDate     DateTime
   monthlyRent Decimal     @db.Decimal(12, 2)
   status      LeaseStatus @default(ACTIVE)
+  remindedAt  DateTime? // last time the owner sent a rent reminder
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 

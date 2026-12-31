@@ -3,7 +3,8 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { api, errorMessage } from '@/lib/api';
 import { tsh } from '@/lib/format';
-import { amountOwed, dueMonths, paidFor, today } from '@/lib/rent';
+import { amountOwed, dueMonths, paidFor, today, unpaidMonths } from '@/lib/rent';
+import RemindButton from '@/components/RemindButton';
 import { Key, useLang } from '@/lib/i18n';
 import { LeaseItem, Payment } from '@/lib/types';
 import { btnGhost, btnPrimary, inputCls } from '@/lib/ui';
@@ -35,9 +36,12 @@ export default function LeaseCard({ lease, canManage, onChange }: { lease: Lease
   return (
     <article className="rounded-3xl bg-white p-4 shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
       <Link href={`/properties/${lease.property.id}`} className="block truncate font-semibold underline">{lease.property.title}</Link>
+      <p className="text-sm text-neutral-500">{lease.property.area}, {lease.property.city}</p>
       <p className="text-sm text-neutral-500">{lease.tenant.name}{lease.tenant.phone ? ` · +${lease.tenant.phone}` : ''}</p>
       <p className="text-sm text-neutral-500">{day(lease.startDate)} – {day(lease.endDate)} · {tsh(rent)} {t('perMonth')}{lease.status === 'ENDED' ? ` · ${t('ended')}` : ''}</p>
       <p className={`mt-2 font-semibold ${owed > 0 ? 'text-red-600' : 'text-green-700'}`}>{owed > 0 ? `${t('owed')}: ${tsh(owed)}` : t('allPaid')}</p>
+      {owed > 0 && <p className="text-sm text-red-600">{t('unpaidMonths')}: {unpaidMonths(lease).join(', ')}</p>}
+      {canManage && owed > 0 && <div className="my-2"><RemindButton lease={lease} /></div>}
       <div className="mt-1 flex gap-4 text-sm">
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="underline">{t('payments')}</button>
         <Link href={`/messages/${canManage ? lease.tenant.id : lease.property.ownerId}?house=${lease.property.id}`} className="underline">{t('chatSend')}</Link>

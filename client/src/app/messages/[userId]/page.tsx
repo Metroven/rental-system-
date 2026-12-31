@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -57,7 +58,7 @@ export default function ChatPage() {
     finally { setBusy(false); }
   };
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   return (
     <main className="mx-auto max-w-xl px-4">

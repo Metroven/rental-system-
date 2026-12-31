@@ -5,6 +5,8 @@ import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 import { getOwnedProperty } from '../../utils/ownership';
+import { notify } from '../../utils/mail';
+import { unpaidRent } from '../../utils/rent';
 
 const router = Router();
 router.use(requireAuth);
@@ -91,6 +93,37 @@ router.delete('/:id/payments/:paymentId', manager, asyncHandler(async (req, res)
   const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
   await prisma.payment.deleteMany({ where: { id: req.params.paymentId, leaseId: lease.id } });
   res.json({ message: 'Payment removed' });
+}));
+
+// Sends the tenant a message saying which house and months are unpaid.
+router.post('/:id/remind', manager, asyncHandler(async (req, res) => {
+  const { id } = await ownLease(req.user!.id, req.user!.role, req.params.id);
+  const lease = await prisma.lease.findUniqueOrThrow({
+    where: { id }, include: { property: { select: { id: true, title: true, area: true, ownerId: true } }, payments: true },
+  });
+  const { owed, months } = unpaidRent(lease);
+  if (owed <= 0) throw new AppError(400, 'This tenant has no unpaid rent');
+
+  const now = new Date();
+  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const house = `${lease.property.title}, ${lease.property.area}`;
+  const amount = 'Tsh ' + owed.toLocaleString('en-US');
+  await prisma.$transaction(async (tx) => {
+    // Claiming the day first stops two quick taps from sending two reminders.
+    const claimed = await tx.lease.updateMany({
+      where: { id, OR: [{ remindedAt: null }, { remindedAt: { lt: dayAgo } }] }, data: { remindedAt: now },
+    });
+    if (!claimed.count) throw new AppError(429, 'A reminder was already sent in the last 24 hours');
+    await tx.message.create({
+      data: {
+        // Sent as the owner, even when an admin presses the button, so replies reach the owner.
+        senderId: lease.property.ownerId, recipientId: lease.tenantId, propertyId: lease.property.id,
+        body: `Ukumbusho wa kodi: ${house}. Unadaiwa ${amount} (miezi: ${months.join(', ')}).\n\nRent reminder: ${house}. You owe ${amount} (months: ${months.join(', ')}).`,
+      },
+    });
+  });
+  void notify(lease.tenantId, `Dalali Rentals: rent reminder for ${lease.property.title}`, '/leases');
+  res.json({ remindedAt: now });
 }));
 
 router.patch('/:id/end', manager, asyncHandler(async (req, res) => {

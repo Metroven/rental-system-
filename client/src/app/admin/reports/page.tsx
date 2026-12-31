@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, errorMessage } from '@/lib/api';
@@ -31,7 +32,7 @@ export default function ReportsPage() {
     if (reason) run(() => api(`/properties/${r.property.id}/status`, { method: 'PATCH', body: { status: 'BANNED', reason } }));
   };
 
-  if (loading) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
   if (!isAdmin) return <main className="p-6 text-center text-neutral-600">{t('ownersOnly')}</main>;
 
   return (

@@ -1,4 +1,5 @@
 'use client';
+import { Spinner } from '@/components/Loader';
 import PasswordInput from '@/components/PasswordInput';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
@@ -41,7 +42,7 @@ export default function LoginPage() {
         <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t('emailOrPhone')} autoComplete="username" required className={inputCls} />
         <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} autoComplete="current-password" required />
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className={btnPrimary} disabled={busy}>{busy ? t('loading') : t('login')}</button>
+        <button className={btnPrimary} disabled={busy}>{busy ? <Spinner /> : t('login')}</button>
       </form>
       <Link href="/register" className="mt-5 text-center text-sm text-neutral-600 underline">{t('noAccount')}</Link>
     </main>

@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -34,7 +35,7 @@ export default function AdminPage() {
     if (!loading && !user) router.replace('/login?next=/admin');
   }, [loading, user, router]);
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
   if (user.role !== 'ADMIN') return <main className="mx-auto max-w-sm px-6 pt-16 text-center text-neutral-600">{t('adminOnly')}</main>;
 
   const tabBtn = (k: Tab, label: string) => (
@@ -70,7 +71,7 @@ function Overview({ onError }: { onError: (m: string) => void }) {
   useEffect(() => {
     api<AdminStats>('/admin/stats').then(setS).catch((e) => onError(errorMessage(e)));
   }, [onError]);
-  if (!s) return <p className="py-10 text-center text-neutral-400">{t('loading')}</p>;
+  if (!s) return <Loader />;
 
   const cards: [Key, number][] = [
     ['statUsers', s.users.total], ['statOwners', s.users.owners], ['statClients', s.users.clients],
@@ -138,7 +139,7 @@ function Listings({ onError }: { onError: (m: string) => void }) {
         <button className={chip(filter === '')} onClick={() => setFilter('')}>{t('all')}</button>
         {ALL_STATUSES.map((s) => <button key={s} className={chip(filter === s)} onClick={() => setFilter(s)}>{t(('st_' + s) as Key)}</button>)}
       </div>
-      {items === null ? <p className="py-10 text-center text-neutral-400">{t('loading')}</p>
+      {items === null ? <Loader />
         : items.length === 0 ? <p className="py-10 text-center text-neutral-400">{t('noResults')}</p>
         : (
           <div className="mt-2 space-y-3">
@@ -221,7 +222,7 @@ function Users({ selfId, onError }: { selfId: string; onError: (m: string) => vo
   return (
     <div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchUsers')} className={inputCls} />
-      {items === null ? <p className="py-10 text-center text-neutral-400">{t('loading')}</p> : (
+      {items === null ? <Loader /> : (
         <div className="mt-3 space-y-2">
           {items.map((u) => (
             <div key={u.id} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm">

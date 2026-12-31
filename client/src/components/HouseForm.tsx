@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -79,7 +80,7 @@ export default function HouseForm({ house }: { house?: PropertyDetail }) {
     setPreparing(false);
   };
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
   if (user.role === 'CLIENT') {
     return (
       <main className="mx-auto max-w-sm px-6 pt-16 text-center">

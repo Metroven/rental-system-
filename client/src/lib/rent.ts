@@ -20,3 +20,7 @@ export const paidFor = (lease: LeaseItem, month: string) =>
 
 export const amountOwed = (lease: LeaseItem) =>
   dueMonths(lease).reduce((sum, m) => sum + Math.max(Number(lease.monthlyRent) - paidFor(lease, m), 0), 0);
+
+/** Months that are not fully paid, oldest first. */
+export const unpaidMonths = (lease: LeaseItem) =>
+  dueMonths(lease).filter((m) => paidFor(lease, m) < Number(lease.monthlyRent)).reverse();

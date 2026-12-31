@@ -1,4 +1,5 @@
 'use client';
+import { Spinner } from '@/components/Loader';
 import PasswordInput from '@/components/PasswordInput';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
@@ -58,7 +59,7 @@ export default function RegisterPage() {
           <span>{t('agreePrivacy')} <Link href="/privacy" target="_blank" className="underline">{t('privacy')}</Link></span>
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className={btnPrimary} disabled={busy}>{busy ? t('loading') : t('register')}</button>
+        <button className={btnPrimary} disabled={busy}>{busy ? <Spinner /> : t('register')}</button>
       </form>
       <Link href="/login" className="mt-5 text-center text-sm text-neutral-600 underline">{t('haveAccount')}</Link>
     </main>

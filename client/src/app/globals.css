@@ -63,3 +63,13 @@ h1, h2 { letter-spacing: -0.022em; }
 @keyframes pulse-soft { 50% { opacity: 0.5; } }
 
 @media print { .page-in { animation: none; } }
+
+/* Loading house: the yellow outline draws itself again and again. */
+@media (prefers-reduced-motion: no-preference) {
+  .draw { stroke-dasharray: 100; animation: draw 1.4s ease-in-out infinite; }
+}
+@keyframes draw {
+  0% { stroke-dashoffset: 100; }
+  60%, 80% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}

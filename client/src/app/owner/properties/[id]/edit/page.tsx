@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import HouseForm from '@/components/HouseForm';
@@ -22,7 +23,7 @@ export default function EditHousePage() {
   }, [id, loading, user?.id]);
 
   if (error) return <main className="p-6 text-center text-red-600">{error}</main>;
-  if (!house) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (!house) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
   if (user && user.role !== 'ADMIN' && user.id !== house.owner.id) {
     return <main className="p-6 text-center text-neutral-600">{t('ownersOnly')}</main>;
   }

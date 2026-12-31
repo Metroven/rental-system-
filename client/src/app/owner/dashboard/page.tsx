@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -6,7 +7,8 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
-import { amountOwed, today } from '@/lib/rent';
+import { amountOwed, today, unpaidMonths } from '@/lib/rent';
+import RemindButton from '@/components/RemindButton';
 import { BookingItem, CardProperty, LeaseItem } from '@/lib/types';
 
 interface Repair { id: string; status: string; property: { ownerId: string } }
@@ -42,7 +44,7 @@ export default function OwnerDashboard() {
   }, [user, isOwner]);
 
   if (error) return <main className="p-6 text-center text-red-600">{error}</main>;
-  if (!data) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (!data) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   const month = today().slice(0, 7);
   const active = data.leases.filter((l) => l.status === 'ACTIVE' && l.endDate.slice(0, 10) >= today());
@@ -87,10 +89,13 @@ export default function OwnerDashboard() {
       {debts.length === 0 ? <p className="text-sm text-neutral-400">{t('allPaid')}</p> : (
         <ul className="divide-y divide-neutral-100 rounded-2xl bg-white px-4">
           {debts.map(({ lease, owed }) => (
-            <li key={lease.id} className="flex items-center justify-between gap-3 py-3">
+            <li key={lease.id} className="flex items-start justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="truncate font-medium">{lease.tenant.name}</p>
-                <p className="truncate text-sm text-neutral-500">{lease.property.title}{lease.status === 'ENDED' ? ` · ${t('ended')}` : ''}</p>
+                <p className="truncate font-semibold">{lease.property.title}</p>
+                <p className="truncate text-sm text-neutral-500">{lease.property.area}, {lease.property.city}{lease.status === 'ENDED' ? ` · ${t('ended')}` : ''}</p>
+                <p className="truncate text-sm">{lease.tenant.name}</p>
+                <p className="text-xs text-red-600">{t('unpaidMonths')}: {unpaidMonths(lease).join(', ')}</p>
+                <div className="my-2"><RemindButton lease={lease} /></div>
                 <Link href={`/messages/${lease.tenant.id}?house=${lease.property.id}`} className="text-sm underline">{t('chatSend')}</Link>
               </div>
               <p className="shrink-0 font-semibold text-red-600">{tsh(owed)}</p>

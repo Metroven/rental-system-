@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import LeaseCard from '@/components/LeaseCard';
@@ -60,7 +61,7 @@ export default function LeasesPage() {
     finally { setBusy(false); }
   };
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-6">

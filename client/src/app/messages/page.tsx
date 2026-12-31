@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -29,14 +30,14 @@ export default function MessagesPage() {
     return () => clearInterval(timer);
   }, [user]);
 
-  if (loading || !user) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-6">
       <h1 className="text-2xl font-bold">{t('inbox')}</h1>
       {user.role !== 'CLIENT' && <Link href="/owner/inquiries" className="mt-2 inline-block text-sm underline">{t('contactRequests')}</Link>}
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {items === null && !error && <p className="py-10 text-center text-neutral-400">{t('loading')}</p>}
+      {items === null && !error && <Loader />}
       {items?.length === 0 && <p className="py-10 text-center text-neutral-400">{t('noMessages')}</p>}
       <div className="mt-4 space-y-2">
         {items?.map((th) => (

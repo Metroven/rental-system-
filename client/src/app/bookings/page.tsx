@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/Loader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -51,7 +52,7 @@ export default function BookingsPage() {
     setBusy(false);
   };
 
-  if (loading || !user || !ready) return <main className="p-6 text-center text-neutral-400">{t('loading')}</main>;
+  if (loading || !user || !ready) return <main className="p-6 text-center text-neutral-400"><Loader /></main>;
 
   const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' });
   const btn = 'rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-60';
