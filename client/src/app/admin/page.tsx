@@ -7,6 +7,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { isFeatured, tsh } from '@/lib/format';
 import { Key, useLang } from '@/lib/i18n';
+import { AQUA, BarList, BLUE, ChartCard, ColumnChart, lastMonths, ORANGE, SplitBar, YELLOW } from '@/components/Charts';
 import { sized } from '@/lib/image';
 import { AdminProperty, AdminStats, AdminUser, Role } from '@/lib/types';
 import { inputCls } from '@/lib/ui';
@@ -66,7 +67,7 @@ export default function AdminPage() {
 
 // ---------------- Overview ----------------
 function Overview({ onError }: { onError: (m: string) => void }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [s, setS] = useState<AdminStats | null>(null);
   useEffect(() => {
     api<AdminStats>('/admin/stats').then(setS).catch((e) => onError(errorMessage(e)));
@@ -74,24 +75,57 @@ function Overview({ onError }: { onError: (m: string) => void }) {
   if (!s) return <Loader />;
 
   const cards: [Key, number][] = [
-    ['statUsers', s.users.total], ['statOwners', s.users.owners], ['statClients', s.users.clients],
-    ['statHouses', s.houses.total], ['statAvailable', s.houses.available], ['statPending', s.houses.pending],
-    ['statRented', s.houses.rented], ['statHidden', s.houses.hidden],
+    ['statUsers', s.users.total], ['statHouses', s.houses.total], ['statPending', s.houses.pending],
     ['statInquiries', s.inquiries], ['statSaved', s.saved],
   ];
+  const months = lastMonths(6, lang);
+  const perMonth = (field: 'users' | 'houses') => months.map((m) => ({
+    label: m.label, value: s.monthly?.find((x) => x.month === m.key)?.[field] ?? 0,
+  }));
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {cards.map(([k, v]) => (
-        <div key={k} className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
-          <p className="text-3xl font-extrabold">{v}</p>
-          <p className="mt-1 text-sm text-neutral-500">{t(k)}</p>
-        </div>
-      ))}
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {cards.map(([k, v]) => (
+          <div key={k} className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
+            <p className="text-3xl font-extrabold">{v}</p>
+            <p className="mt-1 text-sm text-neutral-500">{t(k)}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {s.monthly && (
+          <>
+            <ChartCard title={t('chartNewUsers')} hint={t('chartTapHint')}><ColumnChart data={perMonth('users')} /></ChartCard>
+            <ChartCard title={t('chartNewHouses')} hint={t('chartTapHint')}><ColumnChart data={perMonth('houses')} /></ChartCard>
+          </>
+        )}
+        <ChartCard title={t('chartStatus')}>
+          <SplitBar parts={[
+            { label: t('statAvailable'), value: s.houses.available, color: BLUE },
+            { label: t('statRented'), value: s.houses.rented, color: ORANGE },
+            { label: t('statPending'), value: s.houses.pending, color: AQUA },
+            { label: t('chartHiddenBanned'), value: s.houses.total - s.houses.available - s.houses.rented - s.houses.pending, color: YELLOW },
+          ]} />
+        </ChartCard>
+        <ChartCard title={t('chartUsers')}>
+          <SplitBar parts={[
+            { label: t('statClients'), value: s.users.clients, color: BLUE },
+            { label: t('statOwners'), value: s.users.owners, color: ORANGE },
+            { label: t('chartAdmins'), value: s.users.admins, color: AQUA },
+          ]} />
+        </ChartCard>
+        {!!s.byCity?.length && (
+          <ChartCard title={t('chartByRegion')}><BarList items={s.byCity.map((c) => ({ label: c.label, value: c.count }))} /></ChartCard>
+        )}
+        {!!s.byType?.length && (
+          <ChartCard title={t('chartByType')}><BarList items={s.byType.map((c) => ({ label: t(c.label), value: c.count }))} /></ChartCard>
+        )}
+      </div>
     </div>
   );
 }
 
-// ---------------- Listings ----------------
 function Listings({ onError }: { onError: (m: string) => void }) {
   const { t } = useLang();
   const [filter, setFilter] = useState<string>('');

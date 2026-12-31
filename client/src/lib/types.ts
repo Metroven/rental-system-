@@ -60,6 +60,10 @@ export interface AdminStats {
   houses: { total: number; available: number; pending: number; rented: number; hidden: number };
   inquiries: number;
   saved: number;
+  // Missing until the server is updated
+  monthly?: { month: string; users: number; houses: number }[];
+  byCity?: { label: string; count: number }[];
+  byType?: { label: PropertyType; count: number }[];
 }
 
 export interface AdminUser {

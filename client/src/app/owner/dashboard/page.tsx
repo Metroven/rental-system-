@@ -7,7 +7,8 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
-import { amountOwed, today, unpaidMonths } from '@/lib/rent';
+import { amountOwed, paidFor, today, unpaidMonths } from '@/lib/rent';
+import { AQUA, BLUE, ChartCard, ColumnChart, lastMonths, ORANGE, SplitBar, YELLOW } from '@/components/Charts';
 import RemindButton from '@/components/RemindButton';
 import { BookingItem, CardProperty, LeaseItem } from '@/lib/types';
 
@@ -15,7 +16,7 @@ interface Repair { id: string; status: string; property: { ownerId: string } }
 interface Data { houses: CardProperty[]; leases: LeaseItem[]; bookings: BookingItem[]; repairs: Repair[] }
 
 export default function OwnerDashboard() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
@@ -50,15 +51,20 @@ export default function OwnerDashboard() {
   const active = data.leases.filter((l) => l.status === 'ACTIVE' && l.endDate.slice(0, 10) >= today());
   const occupied = new Set(active.map((l) => l.property.id));
   const vacant = data.houses.filter((h) => h.status === 'AVAILABLE' && !occupied.has(h.id));
-  const collected = data.leases.flatMap((l) => l.payments)
-    .filter((p) => p.paidOn.slice(0, 7) === month)
+  const payments = data.leases.flatMap((l) => l.payments);
+  const collectedIn = (key: string) => payments.filter((p) => p.paidOn.slice(0, 7) === key)
     .reduce((sum, p) => sum + Number(p.amount), 0);
+  const collected = collectedIn(month);
   const expected = active.reduce((sum, l) => sum + Number(l.monthlyRent), 0);
   const debts = data.leases.map((l) => ({ lease: l, owed: amountOwed(l) }))
     .filter((d) => d.owed > 0).sort((a, b) => b.owed - a.owed);
   const totalOwed = debts.reduce((sum, d) => sum + d.owed, 0);
   const pending = data.bookings.filter((b) => b.status === 'PENDING').length;
   const openRepairs = data.repairs.filter((r) => r.status !== 'DONE').length;
+  // This month's rent from current tenants: how much of it is in already.
+  const paidThisMonth = active.reduce((sum, l) => sum + Math.min(paidFor(l, month), Number(l.monthlyRent)), 0);
+  const rented = data.houses.filter((h) => h.status === 'RENTED' || (h.status === 'AVAILABLE' && occupied.has(h.id))).length;
+  const waiting = data.houses.filter((h) => h.status === 'PENDING').length;
 
   const stat = (label: string, value: string, hint?: string, href?: string, warn?: boolean) => {
     const body = (
@@ -77,12 +83,36 @@ export default function OwnerDashboard() {
       <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        {stat(t('collectedThisMonth'), tsh(collected), `${t('expectedMonthly')}: ${tsh(expected)}`, '/leases')}
+        {stat(t('collectedThisMonth'), tsh(collected), undefined, '/leases')}
         {stat(t('totalOwed'), tsh(totalOwed), undefined, '/leases', totalOwed > 0)}
-        {stat(t('vacantHouses'), `${vacant.length} / ${data.houses.length}`)}
-        {stat(t('rented'), String(data.houses.filter((h) => h.status === 'RENTED').length))}
         {stat(t('pendingRequests'), String(pending), undefined, '/bookings')}
         {stat(t('openRepairs'), String(openRepairs), undefined, '/maintenance')}
+      </div>
+
+      <div className="mt-3 space-y-3">
+        <ChartCard title={t('chartCollections')} hint={t('chartTapHint')}>
+          <ColumnChart format={tsh} data={lastMonths(6, lang).map((m) => ({ label: m.label, value: collectedIn(m.key) }))} />
+        </ChartCard>
+
+        {expected > 0 && (
+          <ChartCard title={t('chartThisMonth')} hint={`${t('expectedMonthly')}: ${tsh(expected)}`}>
+            <SplitBar format={tsh} parts={[
+              { label: t('paidPart'), value: paidThisMonth, color: BLUE },
+              { label: t('unpaidPart'), value: expected - paidThisMonth, color: ORANGE },
+            ]} />
+          </ChartCard>
+        )}
+
+        {data.houses.length > 0 && (
+          <ChartCard title={t('chartHouses')} hint={`${t('statHouses')}: ${data.houses.length}`}>
+            <SplitBar parts={[
+              { label: t('rented'), value: rented, color: BLUE },
+              { label: t('statAvailable'), value: vacant.length, color: ORANGE },
+              { label: t('statPending'), value: waiting, color: AQUA },
+              { label: t('statHidden'), value: data.houses.length - rented - vacant.length - waiting, color: YELLOW },
+            ]} />
+          </ChartCard>
+        )}
       </div>
 
       <h2 className="mb-2 mt-6 font-semibold">{t('whoOwes')}</h2>

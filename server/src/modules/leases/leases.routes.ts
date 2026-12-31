@@ -121,7 +121,7 @@ router.post('/:id/remind', manager, asyncHandler(async (req, res) => {
         body: `Ukumbusho wa kodi: ${house}. Unadaiwa ${amount} (miezi: ${months.join(', ')}).\n\nRent reminder: ${house}. You owe ${amount} (months: ${months.join(', ')}).`,
       },
     });
-  });
+  }, { maxWait: 10000, timeout: 20000 }); // the database can be slow to wake up
   void notify(lease.tenantId, `Dalali Rentals: rent reminder for ${lease.property.title}`, '/leases');
   res.json({ remindedAt: now });
 }));

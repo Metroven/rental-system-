@@ -11,10 +11,17 @@ router.use(requireAuth, requireRole('ADMIN'));
 
 // Dashboard numbers
 router.get('/stats', asyncHandler(async (_req, res) => {
+  // Months are counted in Tanzanian time (UTC+3).
+  const monthOf = (d: Date) => new Date(d.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 7);
+  const [year, month] = monthOf(new Date()).split('-').map(Number);
+  const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(year, month - 6 + i, 1)).toISOString().slice(0, 7));
+  const since = new Date(`${months[0]}-01T00:00:00+03:00`);
+  const countIn = (rows: { createdAt: Date }[], key: string) => rows.filter((r) => monthOf(r.createdAt) === key).length;
   const [
     usersTotal, admins, owners, clients,
     housesTotal, available, pending, rented, hidden,
     inquiries, saved,
+    newUsers, newHouses, byCity, byType,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { role: 'ADMIN' } }),
@@ -27,12 +34,19 @@ router.get('/stats', asyncHandler(async (_req, res) => {
     prisma.property.count({ where: { status: 'HIDDEN' } }),
     prisma.inquiry.count(),
     prisma.favorite.count(),
+    prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
+    prisma.property.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
+    prisma.property.groupBy({ by: ['city'], _count: { _all: true } }),
+    prisma.property.groupBy({ by: ['type'], _count: { _all: true } }),
   ]);
   res.json({
     users: { total: usersTotal, admins, owners, clients },
     houses: { total: housesTotal, available, pending, rented, hidden },
     inquiries,
     saved,
+    monthly: months.map((key) => ({ month: key, users: countIn(newUsers, key), houses: countIn(newHouses, key) })),
+    byCity: byCity.map((c) => ({ label: c.city, count: c._count._all })),
+    byType: byType.map((c) => ({ label: c.type, count: c._count._all })),
   });
 }));
 
