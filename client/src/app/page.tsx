@@ -6,6 +6,7 @@ import RentReminder from '@/components/RentReminder';
 import AppHeader from '@/components/AppHeader';
 import PropertyCard from '@/components/PropertyCard';
 import PropertyMap from '@/components/PropertyMap';
+import Reveal from '@/components/Reveal';
 import { api, errorMessage } from '@/lib/api';
 import { REGIONS } from '@/lib/areas';
 import { useLang } from '@/lib/i18n';
@@ -89,12 +90,14 @@ export default function HomePage() {
       <RentReminder />
 
       <section className="py-8 text-center sm:py-14">
-        <h1 className="text-4xl font-semibold leading-tight sm:text-6xl">{t('heroTitle')}</h1>
-        <p className="mx-auto mt-3 max-w-md text-base text-neutral-500 sm:text-xl">{t('heroSub')}</p>
-        <div className="mx-auto mt-6 flex max-w-xs rounded-full bg-neutral-200/60 p-1">
+        <h1 className="rise text-4xl font-semibold leading-tight sm:text-6xl">{t('heroTitle')}</h1>
+        <p className="rise mx-auto mt-3 max-w-md text-base text-neutral-500 [animation-delay:120ms] sm:text-xl">{t('heroSub')}</p>
+        <div className="rise relative mx-auto mt-6 flex max-w-xs rounded-full bg-neutral-200/60 p-1 [animation-delay:240ms]">
+          {/* the white pill slides under the chosen option */}
+          <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-white shadow-sm transition-transform duration-300 ease-out ${period === 'NIGHTLY' ? 'translate-x-full' : ''}`} />
           {(['MONTHLY', 'NIGHTLY'] as const).map((p) => (
             <button key={p} onClick={() => { setPeriod(p); setMinPrice(''); setMaxPrice(''); }} aria-pressed={period === p}
-              className={`flex-1 rounded-full py-2 text-sm font-medium transition ${period === p ? 'bg-white shadow-sm' : 'text-neutral-500'}`}>
+              className={`relative flex-1 rounded-full py-2 text-sm font-medium ${period === p ? '' : 'text-neutral-500'}`}>
               {t(p === 'MONTHLY' ? 'monthlyRental' : 'shortStay')}
             </button>
           ))}
@@ -155,7 +158,7 @@ export default function HomePage() {
         </button>
 
         {showFilters && (
-          <div className="mt-2 rounded-2xl bg-white p-4">
+          <div className="drop mt-2 rounded-2xl bg-white p-4">
             <p className="text-sm font-semibold">{t('price')} (Tsh)</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <input value={commas(minPrice)} onChange={(e) => setMinPrice(digits(e.target.value))} inputMode="numeric"
@@ -215,14 +218,26 @@ export default function HomePage() {
         {error ? (
           <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>
         ) : loading ? (
-          <p className="py-10 text-center text-neutral-400">{t('loading')}</p>
+          /* placeholder cards while houses load */
+          <div role="status" aria-label={t('loading')} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skeleton overflow-hidden rounded-3xl bg-white">
+                <div className="aspect-[4/3] bg-neutral-200/70" />
+                <div className="space-y-2 p-4">
+                  <div className="h-4 w-2/3 rounded-full bg-neutral-200/70" />
+                  <div className="h-3 w-1/2 rounded-full bg-neutral-200/70" />
+                  <div className="h-5 w-1/3 rounded-full bg-neutral-200/70" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : items.length === 0 ? (
           <p className="py-10 text-center text-neutral-400">{t('noResults')}</p>
         ) : view === 'map' ? (
           <PropertyMap items={shown} height={440} onMarkerClick={(id) => router.push('/properties/' + id)} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((p) => <PropertyCard key={p.id} p={p} />)}
+            {shown.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 90}><PropertyCard p={p} /></Reveal>)}
           </div>
         )}
       </div>

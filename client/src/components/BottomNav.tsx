@@ -64,7 +64,7 @@ export default function BottomNav() {
               href={it.href}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${active ? 'text-black' : 'text-neutral-400'}`}
             >
-              <span className={`relative rounded-full px-4 py-1 ${active ? 'bg-taggi' : ''}`}>
+              <span className={`relative rounded-full px-4 py-1 ${active ? 'pop bg-taggi' : ''}`}>
                 <Icon d={it.icon} />
                 {it.href === '/messages' && unread > 0 && (
                   <span className="absolute -top-1 right-1 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{unread > 99 ? '99+' : unread}</span>
