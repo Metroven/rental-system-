@@ -91,7 +91,7 @@ router.post('/with/:userId', asyncHandler(async (req, res) => {
   const message = await prisma.message.create({
     data: { senderId: me.id, recipientId: otherId, body: data.body, propertyId: house ? data.propertyId : null },
   });
-  if (!waiting) void notify(otherId, 'Taggi: you have a new message', `/messages/${me.id}`);
+  if (!waiting) void notify(otherId, 'Dalali Rentals: you have a new message', `/messages/${me.id}`);
   res.status(201).json({ message });
 }));
 

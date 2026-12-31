@@ -39,7 +39,7 @@ router.post('/', upload.single('photo'), asyncHandler(async (req, res) => {
 
   const imageUrl = req.file ? await uploadBuffer(req.file.buffer, 'taggi/maintenance') : undefined;
   const request = await prisma.maintenanceRequest.create({ data: { ...data, imageUrl, userId: req.user!.id } });
-  void notify(lease.property.ownerId, 'Taggi: a tenant reported a problem', '/maintenance');
+  void notify(lease.property.ownerId, 'Dalali Rentals: a tenant reported a problem', '/maintenance');
   res.status(201).json({ request });
 }));
 
@@ -51,7 +51,7 @@ router.patch('/:id', asyncHandler(async (req, res) => {
     throw new AppError(403, 'You do not have permission to do this');
   }
   await prisma.maintenanceRequest.update({ where: { id: request.id }, data: { status } });
-  void notify(request.userId, 'Taggi: your repair request was updated', '/maintenance');
+  void notify(request.userId, 'Dalali Rentals: your repair request was updated', '/maintenance');
   res.json({ message: 'Updated' });
 }));
 

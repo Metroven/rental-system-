@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Taggi',
-    short_name: 'Taggi',
+    name: 'Dalali Rentals',
+    short_name: 'Dalali',
     description: 'Tafuta na panga nyumba kwa urahisi',
     start_url: '/',
     display: 'standalone',

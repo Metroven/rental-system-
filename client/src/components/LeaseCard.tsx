@@ -100,7 +100,7 @@ export default function LeaseCard({ lease, canManage, onChange }: { lease: Lease
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-5">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6">
             <div className="print-area space-y-1 text-sm">
-              <h2 className="mb-3 text-xl font-bold">Taggi · {t('receipt')}</h2>
+              <h2 className="mb-3 text-xl font-bold">Dalali Rentals · {t('receipt')}</h2>
               <p>{lease.property.title}, {lease.property.area}, {lease.property.city}</p>
               <p>{t('owner')}: {lease.property.owner.name}</p>
               <p>{t('roleClient')}: {lease.tenant.name}</p>

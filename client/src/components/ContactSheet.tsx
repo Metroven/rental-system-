@@ -23,7 +23,7 @@ export default function ContactSheet({ propertyId, title, ownerPhone, onClose }:
   };
   const whatsapp = async () => {
     await log('WHATSAPP').catch(() => {});
-    const text = encodeURIComponent(`Habari, nimeona tangazo lako la "${title}" kwenye Taggi.`);
+    const text = encodeURIComponent(`Habari, nimeona tangazo lako la "${title}" kwenye Dalali Rentals.`);
     window.open(`https://wa.me/${ownerPhone}?text=${text}`, '_blank');
   };
   const sendMessage = async () => {

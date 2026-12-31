@@ -53,7 +53,7 @@ router.post('/', asyncHandler(async (req, res) => {
   if (waiting > 0) throw new AppError(409, 'You already have a request waiting for this house');
 
   const booking = await prisma.booking.create({ data: { ...data, userId: req.user!.id } });
-  void notify(property.ownerId, 'Taggi: new booking request', '/bookings');
+  void notify(property.ownerId, 'Dalali Rentals: new booking request', '/bookings');
   res.status(201).json({ booking });
 }));
 

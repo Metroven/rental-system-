@@ -4,14 +4,14 @@ import AppHeader from '@/components/AppHeader';
 import { useLang } from '@/lib/i18n';
 
 // Fill these in before relying on this policy.
-const OPERATOR = '[Name of the person or business running Taggi]';
+const OPERATOR = '[Name of the person or business running Dalali Rentals]';
 const CONTACT = '[privacy email and phone number]';
 const UPDATED = '26 December 2026';
 
 type Section = [string, string[]];
 
 const en: Section[] = [
-  ['Who we are', [`Taggi is run by ${OPERATOR}, who is responsible for your personal data under the Personal Data Protection Act, 2022 of Tanzania. Contact: ${CONTACT}.`]],
+  ['Who we are', [`Dalali Rentals is run by ${OPERATOR}, who is responsible for your personal data under the Personal Data Protection Act, 2022 of Tanzania. Contact: ${CONTACT}.`]],
   ['What we collect', [
     'Account details: name, email, phone number, password (stored only in scrambled form), account type and profile photo.',
     'Listings: house photos, description, price, address and map location.',
@@ -35,12 +35,12 @@ const en: Section[] = [
     `To use these rights, contact ${CONTACT}.`,
     'You may also complain to the Personal Data Protection Commission (PDPC), P.O. Box 1105, Dodoma, helpdesk@pdpc.go.tz.',
   ]],
-  ['Children', ['Taggi is for people aged 18 and over.']],
+  ['Children', ['Dalali Rentals is for people aged 18 and over.']],
   ['Changes', ['We will update this page when our practices change and show the new date.']],
 ];
 
 const sw: Section[] = [
-  ['Sisi ni nani', [`Taggi inaendeshwa na ${OPERATOR}, ambaye anawajibika kwa taarifa zako binafsi chini ya Sheria ya Ulinzi wa Taarifa Binafsi ya Tanzania ya mwaka 2022. Mawasiliano: ${CONTACT}.`]],
+  ['Sisi ni nani', [`Dalali Rentals inaendeshwa na ${OPERATOR}, ambaye anawajibika kwa taarifa zako binafsi chini ya Sheria ya Ulinzi wa Taarifa Binafsi ya Tanzania ya mwaka 2022. Mawasiliano: ${CONTACT}.`]],
   ['Taarifa tunazokusanya', [
     'Taarifa za akaunti: jina, barua pepe, namba ya simu, nenosiri (huhifadhiwa likiwa limefichwa), aina ya akaunti na picha yako.',
     'Matangazo: picha za nyumba, maelezo, bei, anwani na mahali kwenye ramani.',
@@ -64,7 +64,7 @@ const sw: Section[] = [
     `Kutumia haki hizi, wasiliana na ${CONTACT}.`,
     'Unaweza pia kulalamika kwa Tume ya Ulinzi wa Taarifa Binafsi (PDPC), S.L.P. 1105, Dodoma, helpdesk@pdpc.go.tz.',
   ]],
-  ['Watoto', ['Taggi ni kwa watu wenye miaka 18 au zaidi.']],
+  ['Watoto', ['Dalali Rentals ni kwa watu wenye miaka 18 au zaidi.']],
   ['Mabadiliko', ['Tutasasisha ukurasa huu taratibu zetu zikibadilika na kuonyesha tarehe mpya.']],
 ];
 

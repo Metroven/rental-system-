@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useLang } from '@/lib/i18n';
 
 export function Logo() {
-  return <span className="text-2xl font-extrabold tracking-wide text-taggi">TAGGI</span>;
+  return <span className="text-2xl font-extrabold tracking-wide text-taggi">DALALI <span className="text-base font-semibold text-[#1d1d1f]">RENTALS</span></span>;
 }
 
 export function LangToggle() {

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const description = `${p.area}, ${p.city}. ${p.description}`.slice(0, 160);
     const cover: string | undefined = p.images?.[0]?.url;
     const images = cover ? [{ url: sized(cover, 1200, 'f_jpg,q_auto,c_fill,h_630') }] : undefined;
-    return { title, description, openGraph: { title, description, siteName: 'Taggi', type: 'website', images } };
+    return { title, description, openGraph: { title, description, siteName: 'Dalali Rentals', type: 'website', images } };
   } catch {
     return {}; // the page still works if the preview cannot be built
   }
