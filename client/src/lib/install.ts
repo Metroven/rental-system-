@@ -8,7 +8,7 @@ export interface InstallEvent extends Event {
 
 const NEVER = 'install-never';
 const LATER = 'install-later';
-const DAY = 24 * 60 * 60 * 1000;
+const SNOOZE = 3 * 24 * 60 * 60 * 1000; // three days
 
 let saved: InstallEvent | null = null;
 const listeners = new Set<() => void>();
@@ -34,10 +34,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
 export function neverAsk() { write(NEVER, '1'); }
-export function askLater() { write(LATER, String(Date.now() + DAY)); }
-/** A fresh login asks again, unless the person chose "do not show again". */
-export function forgetLater() { try { localStorage.removeItem(LATER); } catch { /* ignore */ } }
-
+export function askLater() { write(LATER, String(Date.now() + SNOOZE)); }
 export function shouldAsk() {
   const installed = window.matchMedia('(display-mode: standalone)').matches
     || (navigator as Navigator & { standalone?: boolean }).standalone === true;
