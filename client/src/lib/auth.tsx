@@ -1,6 +1,7 @@
 'use client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from './api';
+import { markLogin, markLogout } from './install';
 import { Role, User } from './types';
 
 interface RegisterInput { name: string; email: string; phone?: string; password: string; role: Exclude<Role, 'ADMIN'> }
@@ -34,14 +35,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (identifier: string, password: string) => {
     const r = await api<{ user: User }>('/auth/login', { body: { identifier, password } });
+    markLogin();
     setUser(r.user);
   };
   const register = async (input: RegisterInput) => {
     const r = await api<{ user: User }>('/auth/register', { body: input });
+    markLogin();
     setUser(r.user);
   };
   const logout = async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    markLogout();
     setUser(null);
   };
 

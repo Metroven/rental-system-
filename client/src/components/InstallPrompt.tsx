@@ -3,15 +3,15 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
-import { askLater, clearInstallEvent, installEvent, isIos, neverAsk, onInstallChange, shouldAsk } from '@/lib/install';
+import { askLater, clearInstallEvent, installEvent, isIos, neverAsk, onInstallChange, shouldAsk, waitLeft } from '@/lib/install';
 
-const WAIT = 5000; // let the person look around before asking
+const BUSY = /^\/(login|register|messages\/|owner\/properties)/; // never interrupt forms or chats
 
-/** After login on a phone, offers to install the app. */
+/** Three minutes after login on a phone, offers to install the app. */
 export default function InstallPrompt() {
   const { user } = useAuth();
   const { t } = useLang();
-  const home = usePathname() === '/'; // never interrupt forms or chats
+  const busy = BUSY.test(usePathname());
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const [, setTick] = useState(0);
@@ -20,10 +20,11 @@ export default function InstallPrompt() {
   useEffect(() => {
     setHelp(false);
     setOpen(false);
-    if (!user || !home) return;
-    const timer = setTimeout(() => setOpen(shouldAsk()), WAIT);
+    const wait = waitLeft();
+    if (!user || busy || wait === null) return;
+    const timer = setTimeout(() => setOpen(shouldAsk()), wait);
     return () => clearTimeout(timer);
-  }, [user?.id, home]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!open) return null;
 
