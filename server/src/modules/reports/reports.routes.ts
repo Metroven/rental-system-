@@ -3,13 +3,15 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { contactLimit } from '../../middleware/limits';
+import { requireVerified } from '../../middleware/verified';
+import { logAdmin } from '../../utils/adminLog';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
 router.use(requireAuth);
 
-router.post('/', contactLimit, asyncHandler(async (req, res) => {
+router.post('/', contactLimit, requireVerified, asyncHandler(async (req, res) => {
   const data = z.object({
     propertyId: z.string().uuid(),
     reason: z.enum(['FRAUD', 'WRONG_INFO', 'TAKEN', 'OTHER']),
@@ -44,7 +46,10 @@ router.get('/', requireRole('ADMIN'), asyncHandler(async (_req, res) => {
 
 router.patch('/:id', requireRole('ADMIN'), asyncHandler(async (req, res) => {
   const { status } = z.object({ status: z.enum(['DISMISSED', 'ACTIONED']) }).parse(req.body);
-  await prisma.report.update({ where: { id: req.params.id }, data: { status } });
+  const report = await prisma.report.update({
+    where: { id: req.params.id }, data: { status }, include: { property: { select: { title: true } } },
+  });
+  await logAdmin(req, 'REPORT', report.property.title, status);
   res.json({ message: 'Updated' });
 }));
 

@@ -1,4 +1,5 @@
 interface LeaseRecord {
+  status?: string;
   startDate: Date;
   endDate: Date;
   monthlyRent: unknown;
@@ -7,6 +8,8 @@ interface LeaseRecord {
 
 /** What is still unpaid, counted the same way as on the website, using Tanzanian dates. */
 export function unpaidRent(lease: LeaseRecord) {
+  // Nothing is owed on a lease the tenant has not accepted.
+  if (lease.status === 'PENDING' || lease.status === 'DECLINED') return { owed: 0, months: [] as string[] };
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Dar_es_Salaam' });
   const end = lease.endDate.toISOString().slice(0, 10);
   const last = (end < today ? end : today).slice(0, 7);

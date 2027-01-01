@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
+import { requireVerified } from '../../middleware/verified';
 import { notify } from '../../utils/mail';
 import { AppError } from '../../utils/AppError';
 
@@ -70,7 +71,7 @@ router.get('/with/:userId', asyncHandler(async (req, res) => {
   res.json({ user, items: latest.reverse() });
 }));
 
-router.post('/with/:userId', asyncHandler(async (req, res) => {
+router.post('/with/:userId', requireVerified, asyncHandler(async (req, res) => {
   const me = req.user!;
   const otherId = z.string().uuid().parse(req.params.userId);
   const data = z.object({

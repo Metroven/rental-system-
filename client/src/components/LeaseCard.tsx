@@ -28,6 +28,7 @@ export default function LeaseCard({ lease, canManage, onChange }: { lease: Lease
     catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
   };
+  const agreed = lease.status === 'ACTIVE' || lease.status === 'ENDED';
   const record = (e: FormEvent) => {
     e.preventDefault();
     run(() => api(`/leases/${lease.id}/payments`, { body: { ...form, note: form.note.trim() || undefined } }));
@@ -39,11 +40,33 @@ export default function LeaseCard({ lease, canManage, onChange }: { lease: Lease
       <p className="text-sm text-neutral-500">{lease.property.area}, {lease.property.city}</p>
       <p className="text-sm text-neutral-500">{lease.tenant.name}{lease.tenant.phone ? ` · +${lease.tenant.phone}` : ''}</p>
       <p className="text-sm text-neutral-500">{day(lease.startDate)} – {day(lease.endDate)} · {tsh(rent)} {t('perMonth')}{lease.status === 'ENDED' ? ` · ${t('ended')}` : ''}</p>
-      <p className={`mt-2 font-semibold ${owed > 0 ? 'text-red-600' : 'text-green-700'}`}>{owed > 0 ? `${t('owed')}: ${tsh(owed)}` : t('allPaid')}</p>
-      {owed > 0 && <p className="text-sm text-red-600">{t('unpaidMonths')}: {unpaidMonths(lease).join(', ')}</p>}
-      {canManage && owed > 0 && <div className="my-2"><RemindButton lease={lease} /></div>}
+      {agreed ? (
+        <>
+          <p className={`mt-2 font-semibold ${owed > 0 ? 'text-red-600' : 'text-green-700'}`}>{owed > 0 ? `${t('owed')}: ${tsh(owed)}` : t('allPaid')}</p>
+          {owed > 0 && <p className="text-sm text-red-600">{t('unpaidMonths')}: {unpaidMonths(lease).join(', ')}</p>}
+          {canManage && owed > 0 && <div className="my-2"><RemindButton lease={lease} /></div>}
+        </>
+      ) : (
+        <div className="my-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">{t(lease.status === 'DECLINED' ? 'leaseDeclined' : canManage ? 'leaseWaiting' : 'leaseToReview')}</p>
+          <div className="mt-2 flex gap-2">
+            {canManage ? (
+              <button type="button" disabled={busy} className={btnGhost}
+                onClick={() => window.confirm(t('confirmAction')) && run(() => api(`/leases/${lease.id}/end`, { method: 'PATCH' }))}>{t('removeLease')}</button>
+            ) : lease.status === 'PENDING' && (
+              <>
+                <button type="button" disabled={busy} className={btnPrimary}
+                  onClick={() => window.confirm(t('confirmAction')) && run(() => api(`/leases/${lease.id}/respond`, { body: { accept: true } }))}>{t('acceptLease')}</button>
+                <button type="button" disabled={busy} className={btnGhost}
+                  onClick={() => window.confirm(t('confirmAction')) && run(() => api(`/leases/${lease.id}/respond`, { body: { accept: false } }))}>{t('declineLease')}</button>
+              </>
+            )}
+          </div>
+          {error && <p className="mt-2 text-red-600">{error}</p>}
+        </div>
+      )}
       <div className="mt-1 flex gap-4 text-sm">
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="underline">{t('payments')}</button>
+        {agreed && <button onClick={() => setOpen(!open)} aria-expanded={open} className="underline">{t('payments')}</button>}
         <Link href={`/messages/${canManage ? lease.tenant.id : lease.property.ownerId}?house=${lease.property.id}`} className="underline">{t('chatSend')}</Link>
       </div>
 

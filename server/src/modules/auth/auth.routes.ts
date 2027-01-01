@@ -8,7 +8,9 @@ import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 import { normalizePhone, phoneSchema } from '../../utils/phone';
 import { newPassword } from '../../utils/password';
-import { loginAccountLimit, loginIpLimit, passwordLimit, registerLimit } from '../../middleware/limits';
+import { loginAccountLimit, loginIpLimit, loginPairLimit, passwordLimit, registerLimit } from '../../middleware/limits';
+import { rememberDevice } from '../../utils/device';
+import verifyRoutes from './verify.routes';
 
 const router = Router();
 
@@ -49,10 +51,11 @@ router.post('/register', registerLimit, asyncHandler(async (req, res) => {
   });
   const { passwordHash: hash, ...created } = user;
   res.cookie('token', signToken({ id: created.id, passwordHash: hash }), cookieOptions);
+  rememberDevice(req, res, [created.email, created.phone]);
   res.status(201).json({ user: created });
 }));
 
-router.post('/login', loginIpLimit, loginAccountLimit, asyncHandler(async (req, res) => {
+router.post('/login', loginIpLimit, loginPairLimit, loginAccountLimit, asyncHandler(async (req, res) => {
   const { identifier, password } = loginSchema.parse(req.body);
   const isEmail = identifier.includes('@');
   const found = await prisma.user.findUnique({
@@ -62,6 +65,7 @@ router.post('/login', loginIpLimit, loginAccountLimit, asyncHandler(async (req, 
   if (!found || !ok) throw new AppError(401, 'Wrong email/phone or password');
   const { passwordHash: _omit, ...user } = found;
   res.cookie('token', signToken(found), cookieOptions);
+  rememberDevice(req, res, [found.email, found.phone]);
   res.json({ user });
 }));
 
@@ -85,5 +89,7 @@ router.get('/me', requireAuth, asyncHandler(async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: publicUser });
   res.json({ user });
 }));
+
+router.use('/verify', verifyRoutes);
 
 export default router;

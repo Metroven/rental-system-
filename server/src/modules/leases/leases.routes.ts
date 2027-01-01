@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 import { getOwnedProperty } from '../../utils/ownership';
+import { logAdmin } from '../../utils/adminLog';
 import { notify } from '../../utils/mail';
 import { unpaidRent } from '../../utils/rent';
 
@@ -56,20 +57,51 @@ router.post('/', manager, asyncHandler(async (req, res) => {
   const tenant = await prisma.user.count({ where: { id: data.tenantId, ...contacted(property.id) } });
   if (!tenant || data.tenantId === property.ownerId) throw new AppError(400, 'Choose a tenant who contacted you about this house');
 
+  // The lease does nothing until the tenant accepts it.
   const lease = await prisma.$transaction(async (tx) => {
-    if (await tx.lease.count({ where: { propertyId: property.id, status: 'ACTIVE' } })) {
+    if (await tx.lease.count({ where: { propertyId: property.id, status: { in: ['ACTIVE', 'PENDING'] } } })) {
+      throw new AppError(409, 'This house already has a lease, or one waiting for an answer');
+    }
+    const created = await tx.lease.create({ data: { ...data, status: 'PENDING' } });
+    await tx.message.create({
+      data: {
+        senderId: property.ownerId, recipientId: data.tenantId, propertyId: property.id,
+        body: `Umetumiwa mkataba wa ${property.title}. Fungua "Kodi na Mikataba" ukubali au ukatae.\n\nYou have a lease to review for ${property.title}. Open "Rent and leases" to accept or decline it.`,
+      },
+    });
+    return created;
+  }, { isolationLevel: 'Serializable', maxWait: 10000, timeout: 20000 });
+  await logAdmin(req, 'LEASE_CREATE', property.title);
+  void notify(data.tenantId, `Dalali Rentals: please review a lease for ${property.title}`, '/leases');
+  res.status(201).json({ lease });
+}));
+
+// Only the tenant can accept or decline.
+router.post('/:id/respond', asyncHandler(async (req, res) => {
+  const { accept } = z.object({ accept: z.boolean() }).parse(req.body);
+  const lease = await prisma.lease.findUnique({
+    where: { id: req.params.id }, include: { property: { select: { id: true, title: true, ownerId: true } } },
+  });
+  if (!lease || lease.tenantId !== req.user!.id) throw new AppError(404, 'Lease not found');
+
+  await prisma.$transaction(async (tx) => {
+    const changed = await tx.lease.updateMany({
+      where: { id: lease.id, status: 'PENDING' }, data: { status: accept ? 'ACTIVE' : 'DECLINED' },
+    });
+    if (!changed.count) throw new AppError(409, 'This lease has already been answered');
+    if (!accept) return;
+    if (await tx.lease.count({ where: { propertyId: lease.propertyId, status: 'ACTIVE', id: { not: lease.id } } })) {
       throw new AppError(409, 'This house already has an active lease');
     }
-    const created = await tx.lease.create({ data });
-    await tx.property.updateMany({ where: { id: property.id, status: 'AVAILABLE' }, data: { status: 'RENTED' } });
-    return created;
-  }, { isolationLevel: 'Serializable' });
-  res.status(201).json({ lease });
+    await tx.property.updateMany({ where: { id: lease.propertyId, status: 'AVAILABLE' }, data: { status: 'RENTED' } });
+  }, { isolationLevel: 'Serializable', maxWait: 10000, timeout: 20000 });
+  void notify(lease.property.ownerId, `Dalali Rentals: lease ${accept ? 'accepted' : 'declined'} for ${lease.property.title}`, '/leases');
+  res.json({ message: 'Updated' });
 }));
 
 /** Loads a lease and makes sure the current user owns the house (or is an admin). */
 async function ownLease(userId: string, role: string, id: string) {
-  const lease = await prisma.lease.findUnique({ where: { id }, include: { property: { select: { ownerId: true } } } });
+  const lease = await prisma.lease.findUnique({ where: { id }, include: { property: { select: { ownerId: true, title: true } } } });
   if (!lease) throw new AppError(404, 'Lease not found');
   if (role !== 'ADMIN' && lease.property.ownerId !== userId) throw new AppError(403, 'You do not have permission to do this');
   return lease;
@@ -84,14 +116,22 @@ router.post('/:id/payments', manager, asyncHandler(async (req, res) => {
     note: z.string().trim().max(200).optional(),
   }).parse(req.body);
   const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
+  if (lease.status === 'PENDING' || lease.status === 'DECLINED') {
+    throw new AppError(409, 'The tenant has not accepted this lease');
+  }
   const payment = await prisma.payment.create({ data: { ...data, leaseId: lease.id } });
+  if (lease.property.ownerId !== req.user!.id) await logAdmin(req, 'PAYMENT_ADD', lease.property.title, `${data.month}: ${data.amount}`);
   res.status(201).json({ payment });
 }));
 
 // To correct a mistake
 router.delete('/:id/payments/:paymentId', manager, asyncHandler(async (req, res) => {
   const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
+  const removed = await prisma.payment.findFirst({ where: { id: req.params.paymentId, leaseId: lease.id } });
   await prisma.payment.deleteMany({ where: { id: req.params.paymentId, leaseId: lease.id } });
+  if (removed && lease.property.ownerId !== req.user!.id) {
+    await logAdmin(req, 'PAYMENT_DELETE', lease.property.title, `${removed.month}: ${removed.amount}`);
+  }
   res.json({ message: 'Payment removed' });
 }));
 
@@ -129,10 +169,17 @@ router.post('/:id/remind', manager, asyncHandler(async (req, res) => {
 router.patch('/:id/end', manager, asyncHandler(async (req, res) => {
   const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
   const now = new Date();
-  await prisma.lease.update({
-    where: { id: lease.id },
-    data: { status: 'ENDED', endDate: lease.endDate > now ? now : lease.endDate },
-  });
+  if (lease.status === 'PENDING' || lease.status === 'DECLINED') {
+    // Never agreed to, so there is no record to keep. A claim on status avoids deleting one just accepted.
+    const gone = await prisma.lease.deleteMany({ where: { id: lease.id, status: lease.status } });
+    if (!gone.count) throw new AppError(409, 'This lease has already been answered');
+  } else {
+    await prisma.lease.update({
+      where: { id: lease.id },
+      data: { status: 'ENDED', endDate: lease.endDate > now ? now : lease.endDate },
+    });
+  }
+  if (lease.property.ownerId !== req.user!.id) await logAdmin(req, 'LEASE_END', lease.property.title);
   res.json({ message: 'Lease ended' });
 }));
 

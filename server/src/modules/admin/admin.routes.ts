@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
+import { logAdmin } from '../../utils/adminLog';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
@@ -95,15 +96,23 @@ router.patch('/users/:id/role', asyncHandler(async (req, res) => {
   const user = await prisma.user.update({
     where: { id: req.params.id },
     data: { role },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, role: true, email: true },
   });
-  res.json({ user });
+  await logAdmin(req, 'USER_ROLE', `${user.name} (${user.email})`, role);
+  res.json({ user: { id: user.id, name: user.name, role: user.role } });
 }));
 
 router.patch('/users/:id/verified', asyncHandler(async (req, res) => {
   const verified = req.body?.verified === true;
-  await prisma.user.update({ where: { id: req.params.id }, data: { verified } });
+  const user = await prisma.user.update({ where: { id: req.params.id }, data: { verified } });
+  await logAdmin(req, 'USER_VERIFIED', `${user.name} (${user.email})`, verified ? 'on' : 'off');
   res.json({ verified });
+}));
+
+// The latest admin actions. There is deliberately no way to edit or delete them here.
+router.get('/log', asyncHandler(async (_req, res) => {
+  const items = await prisma.adminLog.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
+  res.json({ items });
 }));
 
 export default router;

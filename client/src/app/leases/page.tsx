@@ -98,11 +98,11 @@ export default function LeasesPage() {
         </>
       )}
 
-      {(!isOwner || mine.length > 0) && (
+      {(!isOwner || mine.some((l) => l.status !== 'DECLINED')) && (
         <section className="mt-6 space-y-3">
           <h2 className="text-lg font-bold">{t('myRent')}</h2>
           {mine.length === 0 && <p className="text-sm text-neutral-400">{t('noLeases')}</p>}
-          {mine.map((l) => <LeaseCard key={l.id} lease={l} canManage={false} onChange={load} />)}
+          {mine.filter((l) => l.status !== 'DECLINED').map((l) => <LeaseCard key={l.id} lease={l} canManage={false} onChange={load} />)}
         </section>
       )}
     </main>

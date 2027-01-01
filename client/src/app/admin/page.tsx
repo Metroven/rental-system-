@@ -12,7 +12,7 @@ import { sized } from '@/lib/image';
 import { AdminProperty, AdminStats, AdminUser, Role } from '@/lib/types';
 import { inputCls } from '@/lib/ui';
 
-type Tab = 'overview' | 'listings' | 'users';
+type Tab = 'overview' | 'listings' | 'users' | 'log';
 const STATUSES = ['PENDING', 'AVAILABLE', 'RENTED', 'HIDDEN'] as const;
 const ALL_STATUSES = [...STATUSES, 'BANNED'] as const;
 const ROLES: Role[] = ['ADMIN', 'OWNER', 'CLIENT'];
@@ -41,7 +41,7 @@ export default function AdminPage() {
 
   const tabBtn = (k: Tab, label: string) => (
     <button key={k} onClick={() => setTab(k)}
-      className={`flex-1 rounded-full px-4 py-2 text-sm font-medium ${tab === k ? 'bg-black text-white' : 'text-neutral-600'}`}>
+      className={`min-w-0 flex-auto rounded-full px-1.5 py-2 text-xs font-medium sm:text-sm ${tab === k ? 'bg-black text-white' : 'text-neutral-600'}`}>
       {label}
     </button>
   );
@@ -53,15 +53,41 @@ export default function AdminPage() {
         {tabBtn('overview', t('overview'))}
         {tabBtn('listings', t('listings'))}
         {tabBtn('users', t('users'))}
+        {tabBtn('log', t('activityLog'))}
       </div>
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="mt-5">
         {tab === 'overview' && <Overview onError={setError} />}
         {tab === 'listings' && <Listings onError={setError} />}
-        <Link href="/admin/reports" className="mt-3 block text-sm font-medium text-red-600 underline">{t('reports')}</Link>
         {tab === 'users' && <Users selfId={user.id} onError={setError} />}
+        {tab === 'log' && <ActivityLog onError={setError} />}
+        <Link href="/admin/reports" className="mt-3 block text-sm font-medium text-red-600 underline">{t('reports')}</Link>
       </div>
     </main>
+  );
+}
+
+// ---------------- Log of admin actions ----------------
+interface LogEntry { id: string; adminName: string; action: string; target: string; details: string; createdAt: string }
+
+function ActivityLog({ onError }: { onError: (m: string) => void }) {
+  const { t, lang } = useLang();
+  const [items, setItems] = useState<LogEntry[] | null>(null);
+  useEffect(() => {
+    api<{ items: LogEntry[] }>('/admin/log').then((r) => setItems(r.items)).catch((e) => onError(errorMessage(e)));
+  }, [onError]);
+  if (!items) return <Loader />;
+  if (!items.length) return <p className="text-sm text-neutral-400">{t('noActivity')}</p>;
+  return (
+    <ul className="divide-y divide-neutral-100 rounded-2xl bg-white px-4">
+      {items.map((x) => (
+        <li key={x.id} className="py-3 text-sm">
+          <p className="font-semibold">{t(('log_' + x.action) as Key)}</p>
+          <p className="break-words">{x.target}{x.details ? ` · ${x.details}` : ''}</p>
+          <p className="text-xs text-neutral-500">{x.adminName} · {new Date(x.createdAt).toLocaleString(lang === 'sw' ? 'sw-TZ' : 'en-GB')}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

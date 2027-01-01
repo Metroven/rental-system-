@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
+import { requireVerified } from '../../middleware/verified';
 import { notify } from '../../utils/mail';
 import { AppError } from '../../utils/AppError';
 
@@ -22,7 +23,7 @@ const include = {
 } as const;
 
 // A tenant asks to rent a house from a given date.
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', requireVerified, asyncHandler(async (req, res) => {
   const data = createSchema.parse(req.body);
   const startOfYesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
   if (data.moveInDate < startOfYesterday) throw new AppError(400, 'The move-in date cannot be in the past');

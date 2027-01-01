@@ -30,10 +30,17 @@ export default function RentReminder() {
       soon: nearMonthEnd && lease.status === 'ACTIVE' && new Date(lease.endDate) > nextFirst,
     }))
     .filter((a) => a.owed > 0 || a.soon);
-  if (alerts.length === 0) return null;
+  const toReview = leases.filter((l) => l.status === 'PENDING');
+  if (alerts.length === 0 && toReview.length === 0) return null;
 
   return (
     <div className="mt-4 space-y-2">
+      {toReview.map((lease) => (
+        <Link key={lease.id} href="/leases" className="drop block rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">{t('leaseToReview')}</p>
+          <p className="mt-0.5">{lease.property.title} · {lease.property.area}, {lease.property.city}</p>
+        </Link>
+      ))}
       {alerts.map(({ lease, owed }) => (
         <Link key={lease.id} href="/leases" className={`drop block rounded-2xl p-4 text-sm ${owed > 0 ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`}>
           <p className="font-semibold">{owed > 0 ? `${t('rentDue')}: ${tsh(owed)}` : t('rentSoon')}</p>

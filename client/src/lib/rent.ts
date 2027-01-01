@@ -4,6 +4,8 @@ export const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 
 /** Every month from the start of the lease up to today (or its end), newest first. */
 export function dueMonths(lease: LeaseItem) {
+  // Nothing is owed on a lease the tenant has not accepted.
+  if (lease.status === 'PENDING' || lease.status === 'DECLINED') return [];
   const first = lease.startDate.slice(0, 7);
   const end = lease.endDate.slice(0, 10) < today() ? lease.endDate : today();
   const months: string[] = [];

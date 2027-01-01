@@ -27,7 +27,12 @@ const updateSchema = z.object({
 
 router.put('/me', asyncHandler(async (req, res) => {
   const data = updateSchema.parse(req.body);
-  const user = await prisma.user.update({ where: { id: req.user!.id }, data, select });
+  // A new number has to be confirmed again.
+  const current = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id }, select: { phone: true } });
+  const changed = data.phone !== undefined && data.phone !== current.phone;
+  const user = await prisma.user.update({
+    where: { id: req.user!.id }, data: { ...data, ...(changed ? { phoneVerifiedAt: null } : {}) }, select,
+  });
   res.json({ user });
 }));
 
@@ -46,7 +51,9 @@ router.delete('/me', passwordLimit, asyncHandler(async (req, res) => {
   if (user.role === 'ADMIN') throw new AppError(403, 'Admin accounts cannot be deleted here');
 
   // Rent records also belong to the other person in the lease, so an admin has to handle these.
-  const leases = await prisma.lease.count({ where: { OR: [{ tenantId: user.id }, { property: { ownerId: user.id } }] } });
+  const leases = await prisma.lease.count({
+    where: { status: { in: ['ACTIVE', 'ENDED'] }, OR: [{ tenantId: user.id }, { property: { ownerId: user.id } }] },
+  });
   if (leases > 0) throw new AppError(409, 'You have rent records. Message the admin to delete your account.');
 
   const images = await prisma.propertyImage.findMany({ where: { property: { ownerId: user.id } }, select: { url: true } });

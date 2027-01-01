@@ -6,6 +6,8 @@ import { env } from '../../config/env';
 import { deleteByUrl, uploadBuffer } from '../../config/cloudinary';
 import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
 import { uploadLimit } from '../../middleware/limits';
+import { requireVerifiedPhone } from '../../middleware/verified';
+import { logAdmin } from '../../utils/adminLog';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
@@ -141,7 +143,7 @@ router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
 }));
 
 // ---------- POST /properties  (Ongeza Nyumba -> Weka Nyumba) ----------
-router.post('/', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
+router.post('/', requireAuth, requireRole('OWNER', 'ADMIN'), requireVerifiedPhone, asyncHandler(async (req, res) => {
   const data = propertySchema.parse(req.body);
   const needsApproval = env.LISTING_MODERATION === 'true' && req.user!.role !== 'ADMIN';
   const property = await prisma.property.create({
@@ -152,20 +154,22 @@ router.post('/', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async 
 
 // ---------- PUT / DELETE own house ----------
 router.put('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
-  await getOwnedProperty(req, req.params.id);
+  const current = await getOwnedProperty(req, req.params.id);
   const data = propertySchema.partial().parse(req.body);
   const property = await prisma.property.update({ where: { id: req.params.id }, data });
+  if (current.ownerId !== req.user!.id) await logAdmin(req, 'HOUSE_EDIT', property.title);
   res.json({ property });
 }));
 
 router.delete('/:id', requireAuth, requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
-  await getOwnedProperty(req, req.params.id);
-  if (await prisma.lease.count({ where: { propertyId: req.params.id } })) {
+  const current = await getOwnedProperty(req, req.params.id);
+  if (await prisma.lease.count({ where: { propertyId: req.params.id, status: { in: ['ACTIVE', 'ENDED'] } } })) {
     throw new AppError(409, 'This house has lease and payment records, so it cannot be deleted');
   }
   const images = await prisma.propertyImage.findMany({ where: { propertyId: req.params.id }, select: { url: true } });
   await prisma.property.delete({ where: { id: req.params.id } });
   await Promise.all(images.map((i) => deleteByUrl(i.url)));
+  if (current.ownerId !== req.user!.id) await logAdmin(req, 'HOUSE_DELETE', current.title);
   res.json({ message: 'House deleted' });
 }));
 
@@ -227,6 +231,7 @@ router.patch('/:id/feature', requireAuth, requireRole('ADMIN'), asyncHandler(asy
   const from = Math.max(Date.now(), current.featuredUntil?.getTime() ?? 0);
   const featuredUntil = days === 0 ? null : new Date(from + days * 24 * 60 * 60 * 1000);
   const property = await prisma.property.update({ where: { id: current.id }, data: { featuredUntil } });
+  await logAdmin(req, 'HOUSE_PROMOTE', current.title, `${days} days`);
   res.json({ property });
 }));
 
@@ -251,6 +256,7 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(asyn
       where: { propertyId: property.id, status: 'PENDING' }, data: { status: 'REJECTED' },
     });
   }
+  await logAdmin(req, 'HOUSE_STATUS', property.title, status === 'BANNED' ? `${status}: ${reason}` : status);
   res.json({ property });
 }));
 

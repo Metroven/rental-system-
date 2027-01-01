@@ -13,6 +13,12 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  // SMS through Beem, for phone codes
+  BEEM_API_KEY: z.string().optional(),
+  BEEM_SECRET_KEY: z.string().optional(),
+  BEEM_SENDER_ID: z.string().optional(),
+  // true = new accounts must confirm email/phone before posting or contacting anyone
+  REQUIRE_VERIFICATION: z.enum(['true', 'false']).default('false'),
 });
 
 export const env = schema.parse(process.env);
