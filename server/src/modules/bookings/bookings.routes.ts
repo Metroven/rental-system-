@@ -4,7 +4,7 @@ import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireVerified } from '../../middleware/verified';
-import { notify } from '../../utils/mail';
+import { notify } from '../../utils/notify';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
@@ -54,7 +54,7 @@ router.post('/', requireVerified, asyncHandler(async (req, res) => {
   if (waiting > 0) throw new AppError(409, 'You already have a request waiting for this house');
 
   const booking = await prisma.booking.create({ data: { ...data, userId: req.user!.id } });
-  void notify(property.ownerId, 'Dalali Rentals: new booking request', '/bookings');
+  void notify(property.ownerId, 'BOOKING_NEW', property.title, '/bookings');
   res.status(201).json({ booking });
 }));
 
@@ -84,7 +84,7 @@ router.patch('/:id', asyncHandler(async (req, res) => {
   const { status } = z.object({ status: z.enum(['APPROVED', 'REJECTED', 'CANCELLED']) }).parse(req.body);
   const booking = await prisma.booking.findUnique({
     where: { id: req.params.id },
-    include: { property: { select: { ownerId: true } } },
+    include: { property: { select: { ownerId: true, title: true } } },
   });
   if (!booking) throw new AppError(404, 'Request not found');
 
@@ -93,6 +93,8 @@ router.patch('/:id', asyncHandler(async (req, res) => {
     : req.user!.role === 'ADMIN' || booking.property.ownerId === req.user!.id;
   if (!allowed) throw new AppError(403, 'You do not have permission to do this');
 
+  // Other people whose requests are turned down because this one was accepted.
+  let passedOver: string[] = [];
   await prisma.$transaction(async (tx) => {
     // Only a request that is still waiting can change.
     const changed = await tx.booking.updateMany({ where: { id: booking.id, status: 'PENDING' }, data: { status } });
@@ -112,15 +114,20 @@ router.patch('/:id', asyncHandler(async (req, res) => {
       if (await tx.booking.count({ where: { ...overlap, status: 'APPROVED' } })) {
         throw new AppError(409, 'Those nights are already booked');
       }
+      passedOver = (await tx.booking.findMany({ where: { ...overlap, status: 'PENDING' }, select: { userId: true } })).map((b) => b.userId);
       await tx.booking.updateMany({ where: { ...overlap, status: 'PENDING' }, data: { status: 'REJECTED' } });
     } else {
       // Monthly rental: take the house off the market.
       await tx.property.update({ where: { id: property.id }, data: { status: 'RENTED' } });
-      await tx.booking.updateMany({
-        where: { propertyId: property.id, status: 'PENDING' }, data: { status: 'REJECTED' },
-      });
+      const others = { propertyId: property.id, status: 'PENDING' as const };
+      passedOver = (await tx.booking.findMany({ where: others, select: { userId: true } })).map((b) => b.userId);
+      await tx.booking.updateMany({ where: others, data: { status: 'REJECTED' } });
     }
   }, { isolationLevel: 'Serializable' });
+  const { title, ownerId } = booking.property;
+  if (status === 'CANCELLED') void notify(ownerId, 'BOOKING_CANCELLED', title, '/bookings');
+  else void notify(booking.userId, status === 'APPROVED' ? 'BOOKING_APPROVED' : 'BOOKING_REJECTED', title, '/bookings');
+  void notify(passedOver.filter((id) => id !== booking.userId), 'BOOKING_REJECTED', title, '/bookings');
   res.json({ message: 'Updated' });
 }));
 

@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { contactLimit } from '../../middleware/limits';
 import { requireVerified } from '../../middleware/verified';
+import { notify } from '../../utils/notify';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 
@@ -24,12 +25,14 @@ router.post('/', contactLimit, requireVerified, asyncHandler(async (req, res) =>
 
   const property = await prisma.property.findUnique({
     where: { id: data.propertyId },
-    select: { id: true, status: true, ownerId: true, owner: { select: { phone: true } } },
+    select: { id: true, title: true, status: true, ownerId: true, owner: { select: { phone: true } } },
   });
   if (!property || property.status !== 'AVAILABLE') throw new AppError(404, 'House not found');
   if (property.ownerId === req.user!.id) throw new AppError(400, 'This is your own house');
 
   const inquiry = await prisma.inquiry.create({ data: { ...data, userId: req.user!.id } });
+  // Call and WhatsApp taps reach the owner directly; only written messages need an alert.
+  if (data.channel === 'APP') void notify(property.ownerId, 'INQUIRY_NEW', property.title, '/owner/inquiries');
   res.status(201).json({ inquiry, ownerPhone: property.owner.phone });
 }));
 

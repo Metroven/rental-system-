@@ -8,6 +8,7 @@ import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
 import { uploadLimit } from '../../middleware/limits';
 import { requireVerifiedPhone } from '../../middleware/verified';
 import { logAdmin } from '../../utils/adminLog';
+import { notify, notifyAdmins } from '../../utils/notify';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
@@ -149,6 +150,7 @@ router.post('/', requireAuth, requireRole('OWNER', 'ADMIN'), requireVerifiedPhon
   const property = await prisma.property.create({
     data: { ...data, ownerId: req.user!.id, status: needsApproval ? 'PENDING' : 'AVAILABLE' },
   });
+  if (needsApproval) void notifyAdmins('HOUSE_PENDING', property.title, '/admin');
   res.status(201).json({ property });
 }));
 
@@ -232,6 +234,7 @@ router.patch('/:id/feature', requireAuth, requireRole('ADMIN'), asyncHandler(asy
   const featuredUntil = days === 0 ? null : new Date(from + days * 24 * 60 * 60 * 1000);
   const property = await prisma.property.update({ where: { id: current.id }, data: { featuredUntil } });
   await logAdmin(req, 'HOUSE_PROMOTE', current.title, `${days} days`);
+  if (days > 0 && current.ownerId !== req.user!.id) void notify(current.ownerId, 'HOUSE_PROMOTED', current.title, `/properties/${current.id}`);
   res.json({ property });
 }));
 
@@ -243,6 +246,8 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(asyn
   }).parse(req.body);
   if (status === 'BANNED' && !reason) throw new AppError(400, 'Give a reason for the ban');
 
+  const before = await prisma.property.findUnique({ where: { id: req.params.id }, select: { status: true } });
+  let turnedDown: string[] = [];
   const property = await prisma.property.update({
     where: { id: req.params.id },
     data: {
@@ -252,11 +257,16 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), asyncHandler(asyn
   });
   if (status === 'BANNED') {
     await prisma.report.updateMany({ where: { propertyId: property.id }, data: { status: 'ACTIONED' } });
-    await prisma.booking.updateMany({
-      where: { propertyId: property.id, status: 'PENDING' }, data: { status: 'REJECTED' },
-    });
+    const waiting = { propertyId: property.id, status: 'PENDING' as const };
+    turnedDown = (await prisma.booking.findMany({ where: waiting, select: { userId: true } })).map((b) => b.userId);
+    await prisma.booking.updateMany({ where: waiting, data: { status: 'REJECTED' } });
   }
   await logAdmin(req, 'HOUSE_STATUS', property.title, status === 'BANNED' ? `${status}: ${reason}` : status);
+  const news = ({ AVAILABLE: 'HOUSE_APPROVED', HIDDEN: 'HOUSE_HIDDEN', BANNED: 'HOUSE_BANNED' } as const)[status as 'AVAILABLE'];
+  if (news && before?.status !== status && property.ownerId !== req.user!.id) {
+    void notify(property.ownerId, news, property.title, `/properties/${property.id}`);
+  }
+  void notify(turnedDown, 'BOOKING_REJECTED', property.title, '/bookings');
   res.json({ property });
 }));
 

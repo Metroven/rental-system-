@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../../middleware/auth';
 import { contactLimit } from '../../middleware/limits';
 import { requireVerified } from '../../middleware/verified';
 import { logAdmin } from '../../utils/adminLog';
+import { notifyAdmins } from '../../utils/notify';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 
@@ -29,6 +30,7 @@ router.post('/', contactLimit, requireVerified, asyncHandler(async (req, res) =>
     update: { reason: data.reason, details: data.details, status: 'OPEN' },
     create: { ...data, userId: req.user!.id },
   });
+  void notifyAdmins('REPORT_NEW', property.title, '/admin/reports');
   res.status(201).json({ message: 'Report sent' });
 }));
 

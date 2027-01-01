@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { logAdmin } from '../../utils/adminLog';
+import { notify } from '../../utils/notify';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
@@ -99,6 +100,7 @@ router.patch('/users/:id/role', asyncHandler(async (req, res) => {
     select: { id: true, name: true, role: true, email: true },
   });
   await logAdmin(req, 'USER_ROLE', `${user.name} (${user.email})`, role);
+  void notify(req.params.id, 'ROLE_CHANGED', '', '/profile');
   res.json({ user: { id: user.id, name: user.name, role: user.role } });
 }));
 
@@ -106,6 +108,7 @@ router.patch('/users/:id/verified', asyncHandler(async (req, res) => {
   const verified = req.body?.verified === true;
   const user = await prisma.user.update({ where: { id: req.params.id }, data: { verified } });
   await logAdmin(req, 'USER_VERIFIED', `${user.name} (${user.email})`, verified ? 'on' : 'off');
+  if (verified) void notify(req.params.id, 'VERIFIED', '', '/profile');
   res.json({ verified });
 }));
 

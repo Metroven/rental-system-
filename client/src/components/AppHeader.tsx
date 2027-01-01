@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import NotificationBell from '@/components/NotificationBell';
 import { useLang } from '@/lib/i18n';
 
 export function Logo() {
@@ -27,7 +28,10 @@ export default function AppHeader() {
   return (
     <header className="flex items-center justify-between">
       <Link href="/"><Logo /></Link>
-      <LangToggle />
+      <div className="flex items-center gap-2">
+        <NotificationBell />
+        <LangToggle />
+      </div>
     </header>
   );
 }

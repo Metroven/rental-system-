@@ -8,7 +8,7 @@ import { uploadLimit } from '../../middleware/limits';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
-import { notify } from '../../utils/mail';
+import { notify } from '../../utils/notify';
 
 const router = Router();
 router.use(requireAuth);
@@ -34,13 +34,13 @@ router.post('/', uploadLimit, upload.single('photo'), asyncHandler(async (req, r
   }).parse(req.body);
   const lease = await prisma.lease.findFirst({
     where: { propertyId: data.propertyId, tenantId: req.user!.id, status: 'ACTIVE' },
-    include: { property: { select: { ownerId: true } } },
+    include: { property: { select: { ownerId: true, title: true } } },
   });
   if (!lease) throw new AppError(403, 'Only the current tenant can report a problem');
 
   const imageUrl = req.file ? await uploadBuffer(req.file.buffer, 'taggi/maintenance') : undefined;
   const request = await prisma.maintenanceRequest.create({ data: { ...data, imageUrl, userId: req.user!.id } });
-  void notify(lease.property.ownerId, 'Dalali Rentals: a tenant reported a problem', '/maintenance');
+  void notify(lease.property.ownerId, 'REPAIR_NEW', lease.property.title, '/maintenance');
   res.status(201).json({ request });
 }));
 
@@ -52,7 +52,7 @@ router.patch('/:id', asyncHandler(async (req, res) => {
     throw new AppError(403, 'You do not have permission to do this');
   }
   await prisma.maintenanceRequest.update({ where: { id: request.id }, data: { status } });
-  void notify(request.userId, 'Dalali Rentals: your repair request was updated', '/maintenance');
+  if (status !== request.status) void notify(request.userId, `REPAIR_${status}`, request.property.title, '/maintenance');
   res.json({ message: 'Updated' });
 }));
 

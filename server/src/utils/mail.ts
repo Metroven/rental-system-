@@ -1,10 +1,6 @@
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
 
-/**
- * Emails a user a short alert. Does nothing until RESEND_API_KEY and MAIL_FROM are set.
- * It never throws, so a mail problem cannot break the request that triggered it.
- */
 export const emailReady = () => Boolean(env.RESEND_API_KEY && env.MAIL_FROM);
 
 export async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
@@ -18,7 +14,11 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
   return res.ok;
 }
 
-export async function notify(userId: string, subject: string, path: string): Promise<void> {
+/**
+ * Emails a user a short alert. Does nothing until RESEND_API_KEY and MAIL_FROM are set.
+ * It never throws, so a mail problem cannot break the request that triggered it.
+ */
+export async function emailUser(userId: string, subject: string, path: string): Promise<void> {
   if (!emailReady()) return;
   try {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });

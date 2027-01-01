@@ -6,7 +6,7 @@ import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 import { getOwnedProperty } from '../../utils/ownership';
 import { logAdmin } from '../../utils/adminLog';
-import { notify } from '../../utils/mail';
+import { notify } from '../../utils/notify';
 import { unpaidRent } from '../../utils/rent';
 
 const router = Router();
@@ -72,7 +72,7 @@ router.post('/', manager, asyncHandler(async (req, res) => {
     return created;
   }, { isolationLevel: 'Serializable', maxWait: 10000, timeout: 20000 });
   await logAdmin(req, 'LEASE_CREATE', property.title);
-  void notify(data.tenantId, `Dalali Rentals: please review a lease for ${property.title}`, '/leases');
+  void notify(data.tenantId, 'LEASE_NEW', property.title, '/leases');
   res.status(201).json({ lease });
 }));
 
@@ -95,7 +95,7 @@ router.post('/:id/respond', asyncHandler(async (req, res) => {
     }
     await tx.property.updateMany({ where: { id: lease.propertyId, status: 'AVAILABLE' }, data: { status: 'RENTED' } });
   }, { isolationLevel: 'Serializable', maxWait: 10000, timeout: 20000 });
-  void notify(lease.property.ownerId, `Dalali Rentals: lease ${accept ? 'accepted' : 'declined'} for ${lease.property.title}`, '/leases');
+  void notify(lease.property.ownerId, accept ? 'LEASE_ACCEPTED' : 'LEASE_DECLINED', lease.property.title, '/leases');
   res.json({ message: 'Updated' });
 }));
 
@@ -120,6 +120,7 @@ router.post('/:id/payments', manager, asyncHandler(async (req, res) => {
     throw new AppError(409, 'The tenant has not accepted this lease');
   }
   const payment = await prisma.payment.create({ data: { ...data, leaseId: lease.id } });
+  void notify(lease.tenantId, 'PAYMENT_RECORDED', `${lease.property.title}, ${data.month}`, '/leases');
   if (lease.property.ownerId !== req.user!.id) await logAdmin(req, 'PAYMENT_ADD', lease.property.title, `${data.month}: ${data.amount}`);
   res.status(201).json({ payment });
 }));
@@ -129,6 +130,7 @@ router.delete('/:id/payments/:paymentId', manager, asyncHandler(async (req, res)
   const lease = await ownLease(req.user!.id, req.user!.role, req.params.id);
   const removed = await prisma.payment.findFirst({ where: { id: req.params.paymentId, leaseId: lease.id } });
   await prisma.payment.deleteMany({ where: { id: req.params.paymentId, leaseId: lease.id } });
+  if (removed) void notify(lease.tenantId, 'PAYMENT_REMOVED', `${lease.property.title}, ${removed.month}`, '/leases');
   if (removed && lease.property.ownerId !== req.user!.id) {
     await logAdmin(req, 'PAYMENT_DELETE', lease.property.title, `${removed.month}: ${removed.amount}`);
   }
@@ -162,7 +164,7 @@ router.post('/:id/remind', manager, asyncHandler(async (req, res) => {
       },
     });
   }, { maxWait: 10000, timeout: 20000 }); // the database can be slow to wake up
-  void notify(lease.tenantId, `Dalali Rentals: rent reminder for ${lease.property.title}`, '/leases');
+  void notify(lease.tenantId, 'RENT_REMINDER', lease.property.title, '/leases');
   res.json({ remindedAt: now });
 }));
 
@@ -180,6 +182,9 @@ router.patch('/:id/end', manager, asyncHandler(async (req, res) => {
     });
   }
   if (lease.property.ownerId !== req.user!.id) await logAdmin(req, 'LEASE_END', lease.property.title);
+  // A declined offer needs no news to the person who declined it.
+  if (lease.status === 'PENDING') void notify(lease.tenantId, 'LEASE_WITHDRAWN', lease.property.title, '/leases');
+  if (lease.status === 'ACTIVE') void notify(lease.tenantId, 'LEASE_ENDED', lease.property.title, '/leases');
   res.json({ message: 'Lease ended' });
 }));
 

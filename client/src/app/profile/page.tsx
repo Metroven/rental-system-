@@ -7,6 +7,7 @@ import { LangToggle } from '@/components/AppHeader';
 import ChangePassword from '@/components/ChangePassword';
 import DeleteAccount from '@/components/DeleteAccount';
 import VerifyAccount from '@/components/VerifyAccount';
+import NotificationBell from '@/components/NotificationBell';
 import BookingAlert from '@/components/BookingAlert';
 import RentReminder from '@/components/RentReminder';
 import PropertyCard from '@/components/PropertyCard';
@@ -54,7 +55,10 @@ export default function ProfilePage() {
     <main className="mx-auto max-w-xl px-5 pt-5">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">{t('profile')}</h1>
-        <LangToggle />
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <LangToggle />
+        </div>
       </div>
 
       <div className="mt-6 flex flex-col items-center">

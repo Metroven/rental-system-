@@ -16,6 +16,7 @@ import leaseRoutes from './modules/leases/leases.routes';
 import messageRoutes from './modules/messages/messages.routes';
 import reportRoutes from './modules/reports/reports.routes';
 import maintenanceRoutes from './modules/maintenance/maintenance.routes';
+import notificationRoutes from './modules/notifications/notifications.routes';
 import adminRoutes from './modules/admin/admin.routes';
 
 export const app = express();
@@ -41,6 +42,7 @@ api.use('/maintenance', maintenanceRoutes);
 api.use('/messages', messageRoutes);
 api.use('/leases', leaseRoutes);
 api.use('/bookings', bookingRoutes);
+api.use('/notifications', notificationRoutes);
 app.use('/api/v1', api);
 
 app.use(notFound);

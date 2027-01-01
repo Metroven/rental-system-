@@ -4,7 +4,7 @@ import { prisma } from '../../config/prisma';
 import { requireAuth } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireVerified } from '../../middleware/verified';
-import { notify } from '../../utils/mail';
+import { emailUser } from '../../utils/mail';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
@@ -92,7 +92,7 @@ router.post('/with/:userId', requireVerified, asyncHandler(async (req, res) => {
   const message = await prisma.message.create({
     data: { senderId: me.id, recipientId: otherId, body: data.body, propertyId: house ? data.propertyId : null },
   });
-  if (!waiting) void notify(otherId, 'Dalali Rentals: you have a new message', `/messages/${me.id}`);
+  if (!waiting) void emailUser(otherId, 'Dalali Rentals: you have a new message', `/messages/${me.id}`);
   res.status(201).json({ message });
 }));
 

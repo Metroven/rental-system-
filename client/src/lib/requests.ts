@@ -8,27 +8,40 @@ const CHANGED = 'bookings-changed';
 /** Call after answering a request, so that the alerts update at once. */
 export const bookingsChanged = () => window.dispatchEvent(new Event(CHANGED));
 
-/** How many booking requests are waiting for the logged-in owner's answer. */
-export function usePendingRequests() {
+const SEEN = 'notifications-seen';
+export const notificationsSeen = () => window.dispatchEvent(new Event(SEEN));
+
+/** Keeps a number from the server fresh while the app is open. */
+function useCount(path: string, refreshOn: string, enabled: boolean) {
   const { user } = useAuth();
   const pathname = usePathname();
   const [count, setCount] = useState(0);
-  const isOwner = user?.role === 'OWNER' || user?.role === 'ADMIN';
 
   useEffect(() => {
-    if (!isOwner) return setCount(0);
-    const check = () => api<{ count: number }>('/bookings/pending-count').then((r) => setCount(r.count ?? 0)).catch(() => {});
+    if (!enabled) return setCount(0);
+    const check = () => api<{ count: number }>(path).then((r) => setCount(r.count ?? 0)).catch(() => {});
     check();
     const timer = setInterval(() => { if (!document.hidden) check(); }, 20000);
     const onShow = () => { if (!document.hidden) check(); }; // coming back to the app
-    window.addEventListener(CHANGED, check);
+    window.addEventListener(refreshOn, check);
     document.addEventListener('visibilitychange', onShow);
     return () => {
       clearInterval(timer);
-      window.removeEventListener(CHANGED, check);
+      window.removeEventListener(refreshOn, check);
       document.removeEventListener('visibilitychange', onShow);
     };
-  }, [isOwner, user?.id, pathname]);
+  }, [path, refreshOn, enabled, user?.id, pathname]);
 
   return count;
+}
+
+/** How many booking requests are waiting for the logged-in owner's answer. */
+export function usePendingRequests() {
+  const { user } = useAuth();
+  return useCount('/bookings/pending-count', CHANGED, user?.role === 'OWNER' || user?.role === 'ADMIN');
+}
+
+export function useUnreadNotifications() {
+  const { user } = useAuth();
+  return useCount('/notifications/unread', SEEN, Boolean(user));
 }
