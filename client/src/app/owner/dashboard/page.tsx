@@ -9,6 +9,7 @@ import { tsh } from '@/lib/format';
 import { useLang } from '@/lib/i18n';
 import { amountOwed, paidFor, today, unpaidMonths } from '@/lib/rent';
 import { AQUA, BLUE, ChartCard, ColumnChart, lastMonths, ORANGE, SplitBar, YELLOW } from '@/components/Charts';
+import BookingAlert from '@/components/BookingAlert';
 import RemindButton from '@/components/RemindButton';
 import { BookingItem, CardProperty, LeaseItem } from '@/lib/types';
 
@@ -81,6 +82,7 @@ export default function OwnerDashboard() {
   return (
     <main className="mx-auto max-w-xl px-5 pt-6">
       <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
+      <BookingAlert />
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         {stat(t('collectedThisMonth'), tsh(collected), undefined, '/leases')}

@@ -66,6 +66,12 @@ router.get('/mine', asyncHandler(async (req, res) => {
   res.json({ items });
 }));
 
+// How many requests for my own houses still need an answer
+router.get('/pending-count', asyncHandler(async (req, res) => {
+  const count = await prisma.booking.count({ where: { status: 'PENDING', property: { ownerId: req.user!.id } } });
+  res.json({ count });
+}));
+
 // Requests for my houses (admin sees all)
 router.get('/received', requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
   const where = req.user!.role === 'ADMIN' ? {} : { property: { ownerId: req.user!.id } };

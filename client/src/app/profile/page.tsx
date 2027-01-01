@@ -7,6 +7,7 @@ import { LangToggle } from '@/components/AppHeader';
 import ChangePassword from '@/components/ChangePassword';
 import DeleteAccount from '@/components/DeleteAccount';
 import VerifyAccount from '@/components/VerifyAccount';
+import BookingAlert from '@/components/BookingAlert';
 import RentReminder from '@/components/RentReminder';
 import PropertyCard from '@/components/PropertyCard';
 import { api, errorMessage } from '@/lib/api';
@@ -77,6 +78,7 @@ export default function ProfilePage() {
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <VerifyAccount />
+      <BookingAlert />
       <RentReminder />
       {isOwner && <Link href="/owner/dashboard" className={btnPrimary + ' mt-6 block text-center'}>{t('dashboard')}</Link>}
       <Link href="/bookings" className={btnGhost + ' mt-6 block'}>{t('bookings')}</Link>

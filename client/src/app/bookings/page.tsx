@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, errorMessage } from '@/lib/api';
+import { bookingsChanged } from '@/lib/requests';
 import { useAuth } from '@/lib/auth';
 import { Key, useLang } from '@/lib/i18n';
 import { BookingItem, BookingStatus } from '@/lib/types';
@@ -46,7 +47,7 @@ export default function BookingsPage() {
   const answer = async (id: string, status: BookingStatus) => {
     if (!window.confirm(t('confirmAction'))) return;
     setBusy(true); setError('');
-    try { await api('/bookings/' + id, { method: 'PATCH', body: { status } }); }
+    try { await api('/bookings/' + id, { method: 'PATCH', body: { status } }); bookingsChanged(); }
     catch (e) { setError(errorMessage(e)); }
     await load();
     setBusy(false);

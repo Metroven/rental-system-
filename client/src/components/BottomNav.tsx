@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
 import { api } from '@/lib/api';
+import { usePendingRequests } from '@/lib/requests';
 
 const icons = {
   home: 'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10.5Z',
@@ -27,6 +28,7 @@ export default function BottomNav() {
   const { user } = useAuth();
   const { t } = useLang();
   const [unread, setUnread] = useState(0);
+  const requests = usePendingRequests();
 
   useEffect(() => {
     if (!user) return setUnread(0);
@@ -58,6 +60,7 @@ export default function BottomNav() {
       <div className="mx-auto flex max-w-xl justify-around">
         {items.map((it) => {
           const active = it.href === '/' ? pathname === '/' : pathname.startsWith(it.href);
+          const badge = it.href === '/messages' ? unread : it.href === '/profile' ? requests : 0;
           return (
             <Link
               key={it.href}
@@ -66,8 +69,8 @@ export default function BottomNav() {
             >
               <span className={`relative rounded-full px-4 py-1 ${active ? 'pop bg-taggi' : ''}`}>
                 <Icon d={it.icon} />
-                {it.href === '/messages' && unread > 0 && (
-                  <span className="absolute -top-1 right-1 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{unread > 99 ? '99+' : unread}</span>
+                {badge > 0 && (
+                  <span className="absolute -top-1 right-1 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{badge > 99 ? '99+' : badge}</span>
                 )}
               </span>
               {it.label}

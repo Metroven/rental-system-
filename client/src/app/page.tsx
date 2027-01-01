@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import BookingAlert from '@/components/BookingAlert';
 import RentReminder from '@/components/RentReminder';
 import AppHeader from '@/components/AppHeader';
 import PropertyCard from '@/components/PropertyCard';
@@ -87,6 +88,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
       <AppHeader />
+      <BookingAlert />
       <RentReminder />
 
       <section className="py-8 text-center sm:py-14">
