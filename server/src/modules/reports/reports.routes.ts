@@ -2,13 +2,14 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
+import { contactLimit } from '../../middleware/limits';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
 router.use(requireAuth);
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', contactLimit, asyncHandler(async (req, res) => {
   const data = z.object({
     propertyId: z.string().uuid(),
     reason: z.enum(['FRAUD', 'WRONG_INFO', 'TAKEN', 'OTHER']),

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LangToggle } from '@/components/AppHeader';
+import ChangePassword from '@/components/ChangePassword';
 import DeleteAccount from '@/components/DeleteAccount';
 import RentReminder from '@/components/RentReminder';
 import PropertyCard from '@/components/PropertyCard';
@@ -97,6 +98,8 @@ export default function ProfilePage() {
       </section>
 
       <Link href="/privacy" className="mt-8 block text-center text-sm text-neutral-500 underline">{t('privacy')}</Link>
+
+      <ChangePassword />
 
       <button className={btnGhost + ' mt-4'} onClick={async () => { await logout(); router.replace('/'); }}>{t('logout')}</button>
 

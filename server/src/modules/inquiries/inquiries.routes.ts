@@ -3,6 +3,7 @@ import { InquiryChannel } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
+import { contactLimit } from '../../middleware/limits';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
 
@@ -16,7 +17,7 @@ const schema = z.object({
 });
 
 // Wasiliana na Mmiliki: logs an in-app message, or a call / WhatsApp tap.
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', contactLimit, asyncHandler(async (req, res) => {
   const data = schema.parse(req.body);
   if (data.channel === 'APP' && !data.message) throw new AppError(400, 'Write a message to the owner');
 

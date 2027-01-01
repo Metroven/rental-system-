@@ -25,7 +25,7 @@ export default function LocationField({ value, onChange, approximate }: Props) {
   const [focus, setFocus] = useState(0); // bumps to make the map zoom in on the pin
 
   const watch = useRef<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stop = () => {
     if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
     watch.current = null;

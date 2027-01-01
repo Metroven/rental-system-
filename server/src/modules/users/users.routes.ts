@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { deleteByUrl, uploadBuffer } from '../../config/cloudinary';
 import { requireAuth } from '../../middleware/auth';
+import { passwordLimit, uploadLimit } from '../../middleware/limits';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
@@ -30,7 +31,7 @@ router.put('/me', asyncHandler(async (req, res) => {
   res.json({ user });
 }));
 
-router.post('/me/avatar', upload.single('avatar'), asyncHandler(async (req, res) => {
+router.post('/me/avatar', uploadLimit, upload.single('avatar'), asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError(400, 'Choose a photo to upload');
   const avatarUrl = await uploadBuffer(req.file.buffer, 'taggi/avatars');
   const user = await prisma.user.update({ where: { id: req.user!.id }, data: { avatarUrl }, select });
@@ -38,7 +39,7 @@ router.post('/me/avatar', upload.single('avatar'), asyncHandler(async (req, res)
 }));
 
 // Permanently deletes my account and everything that belongs to it.
-router.delete('/me', asyncHandler(async (req, res) => {
+router.delete('/me', passwordLimit, asyncHandler(async (req, res) => {
   const { password } = z.object({ password: z.string().min(1).max(100) }).parse(req.body);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
   if (!(await bcrypt.compare(password, user.passwordHash))) throw new AppError(400, 'Wrong password');

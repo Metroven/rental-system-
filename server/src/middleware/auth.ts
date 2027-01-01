@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import { createHmac } from 'crypto';
 import { Role } from '@prisma/client';
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
@@ -20,8 +21,12 @@ declare global {
   }
 }
 
-export const signToken = (userId: string) =>
-  jwt.sign({ sub: userId }, env.JWT_SECRET, { expiresIn: '7d' });
+// Ties a token to the current password, so changing the password ends every other session.
+const stamp = (passwordHash: string) =>
+  createHmac('sha256', env.JWT_SECRET).update(passwordHash).digest('base64url').slice(0, 22);
+
+export const signToken = (user: { id: string; passwordHash: string }) =>
+  jwt.sign({ sub: user.id, pv: stamp(user.passwordHash) }, env.JWT_SECRET, { expiresIn: '7d' });
 
 function readToken(req: Request): string | undefined {
   if (req.cookies?.token) return req.cookies.token;
@@ -33,12 +38,13 @@ async function loadUser(req: Request): Promise<AuthUser | undefined> {
   const token = readToken(req);
   if (!token) return undefined;
   try {
-    const payload = jwt.verify(token, env.JWT_SECRET) as { sub: string };
+    const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as { sub: string; pv?: string };
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, role: true, name: true },
+      select: { id: true, role: true, name: true, passwordHash: true },
     });
-    return user ?? undefined;
+    if (!user || payload.pv !== stamp(user.passwordHash)) return undefined;
+    return { id: user.id, role: user.role, name: user.name };
   } catch {
     return undefined;
   }

@@ -17,3 +17,5 @@ const schema = z.object({
 
 export const env = schema.parse(process.env);
 export const isProd = env.NODE_ENV === 'production';
+/** Websites allowed to call the API. CLIENT_URL may list several, separated by commas. */
+export const allowedOrigins = env.CLIENT_URL.split(',').map((u) => u.trim().replace(/\/+$/, '')).filter(Boolean);

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { uploadBuffer } from '../../config/cloudinary';
 import { requireAuth } from '../../middleware/auth';
+import { uploadLimit } from '../../middleware/limits';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
@@ -25,7 +26,7 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json({ items });
 }));
 
-router.post('/', upload.single('photo'), asyncHandler(async (req, res) => {
+router.post('/', uploadLimit, upload.single('photo'), asyncHandler(async (req, res) => {
   const data = z.object({
     propertyId: z.string().uuid(),
     title: z.string().trim().min(3).max(100),

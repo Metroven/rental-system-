@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma';
 import { env } from '../../config/env';
 import { deleteByUrl, uploadBuffer } from '../../config/cloudinary';
 import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
+import { uploadLimit } from '../../middleware/limits';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
@@ -34,16 +35,16 @@ const propertySchema = z.object({
 
 const num = z.coerce.number();
 const listSchema = z.object({
-  q: z.string().trim().optional(),
+  q: z.string().trim().max(100).optional(),
   type: z.nativeEnum(PropertyType).optional(),
-  area: z.string().trim().optional(),
+  area: z.string().trim().max(80).optional(),
   rentPeriod: z.nativeEnum(RentPeriod).optional(),
-  city: z.string().trim().optional(),
+  city: z.string().trim().max(80).optional(),
   minPrice: num.optional(),
   maxPrice: num.optional(),
   rooms: num.int().optional(),
   north: num.optional(), south: num.optional(), east: num.optional(), west: num.optional(),
-  page: num.int().min(1).default(1),
+  page: num.int().min(1).max(1000).default(1),
   limit: num.int().min(1).max(50).default(20),
 });
 
@@ -181,7 +182,7 @@ router.patch('/:id/availability', requireAuth, requireRole('OWNER', 'ADMIN'), as
 }));
 
 // ---------- photos ----------
-router.post('/:id/images', requireAuth, requireRole('OWNER', 'ADMIN'), upload.array('images', 8),
+router.post('/:id/images', requireAuth, requireRole('OWNER', 'ADMIN'), uploadLimit, upload.array('images', 8),
   asyncHandler(async (req, res) => {
     await getOwnedProperty(req, req.params.id);
     const files = (req.files as Express.Multer.File[]) ?? [];

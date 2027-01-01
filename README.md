@@ -83,4 +83,4 @@ Never commit `.env` files.
 
 ## Demo data
 
-`npm run db:seed` (in `server/`) adds demo accounts and houses for local testing. Do not run it on a live database, because the demo passwords are public.
+`SEED_PASSWORD="a-long-password-of-your-own" npm run db:seed` (in `server/`) adds demo accounts and houses for local testing. Do not run it on a live database.

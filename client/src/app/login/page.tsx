@@ -25,7 +25,8 @@ export default function LoginPage() {
     try {
       await login(identifier, password);
       const next = new URLSearchParams(window.location.search).get('next');
-      router.replace(next && next.startsWith('/') ? next : '/');
+      // Only paths on this site: "//other.com" would leave it.
+      router.replace(next && /^\/(?![\/\\])[^\s\\]*$/.test(next) ? next : '/');
     } catch (err) {
       setError(errorMessage(err));
     } finally {

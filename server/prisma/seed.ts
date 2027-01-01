@@ -5,7 +5,10 @@ import { PrismaClient, PropertyType } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  const passwordHash = await bcrypt.hash('Password123!', 10);
+  // Never a fixed password: this file is public.
+  const password = process.env.SEED_PASSWORD;
+  if (!password || password.length < 12) throw new Error('Set SEED_PASSWORD (at least 12 characters) before seeding');
+  const passwordHash = await bcrypt.hash(password, 10);
 
   const upsertUser = (name: string, email: string, phone: string, role: 'ADMIN' | 'OWNER' | 'CLIENT') =>
     prisma.user.upsert({
@@ -41,7 +44,7 @@ async function main() {
     }
   }
 
-  console.log('Seed done. Accounts (password: Password123!):');
+  console.log('Seed done. Accounts (password: your SEED_PASSWORD):');
   console.log(` admin  ${admin.email}`);
   console.log(` owner  ${owner.email}`);
   console.log(' client asha@taggi.test');
