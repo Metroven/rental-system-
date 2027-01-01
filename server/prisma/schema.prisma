@@ -168,6 +168,7 @@ model Property {
 
   @@index([status, area, type, rent])
   @@index([ownerId])
+  @@index([status, createdAt])
 }
 
 model PropertyImage {
@@ -206,6 +207,7 @@ model Inquiry {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([propertyId])
+  @@index([userId])
 }
 
 model Booking {
@@ -221,6 +223,9 @@ model Booking {
 
   property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, status])
+  @@index([userId, status])
 }
 
 model Lease {
@@ -238,6 +243,9 @@ model Lease {
   property Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   tenant   User      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   payments Payment[]
+
+  @@index([propertyId])
+  @@index([tenantId])
 }
 
 model MaintenanceRequest {
@@ -253,6 +261,9 @@ model MaintenanceRequest {
 
   property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, status])
+  @@index([userId])
 }
 
 model Payment {

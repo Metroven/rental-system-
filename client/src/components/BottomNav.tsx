@@ -1,11 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
-import { api } from '@/lib/api';
-import { useUnreadNotifications } from '@/lib/requests';
+import { useUnreadMessages, useUnreadNotifications } from '@/lib/requests';
 
 const icons = {
   home: 'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10.5Z',
@@ -27,16 +25,8 @@ export default function BottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
   const { t } = useLang();
-  const [unread, setUnread] = useState(0);
+  const unread = useUnreadMessages();
   const alerts = useUnreadNotifications();
-
-  useEffect(() => {
-    if (!user) return setUnread(0);
-    const check = () => api<{ count: number }>('/messages/unread').then((r) => setUnread(r.count)).catch(() => {});
-    check();
-    const timer = setInterval(() => { if (!document.hidden) check(); }, 20000);
-    return () => clearInterval(timer);
-  }, [user, pathname]);
 
   const hidden = pathname.startsWith('/properties/') || pathname === '/login' || pathname === '/register' || pathname.startsWith('/messages/');
   if (hidden) return null;

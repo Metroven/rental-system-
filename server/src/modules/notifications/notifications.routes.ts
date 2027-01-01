@@ -19,6 +19,17 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json({ items });
 }));
 
+// Every red number in the app, in one request.
+router.get('/counts', asyncHandler(async (req, res) => {
+  const me = req.user!.id;
+  const [messages, notifications, requests] = await Promise.all([
+    prisma.message.count({ where: { recipientId: me, readAt: null } }),
+    prisma.notification.count({ where: { userId: me, readAt: null } }),
+    req.user!.role === 'CLIENT' ? 0 : prisma.booking.count({ where: { status: 'PENDING', property: { ownerId: me } } }),
+  ]);
+  res.json({ messages, notifications, requests });
+}));
+
 router.get('/unread', asyncHandler(async (req, res) => {
   const count = await prisma.notification.count({ where: { userId: req.user!.id, readAt: null } });
   res.json({ count });

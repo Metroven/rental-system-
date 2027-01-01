@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { createContext, createElement, ReactNode, useContext, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { api } from './api';
 import { useAuth } from './auth';
@@ -11,37 +11,43 @@ export const bookingsChanged = () => window.dispatchEvent(new Event(CHANGED));
 const SEEN = 'notifications-seen';
 export const notificationsSeen = () => window.dispatchEvent(new Event(SEEN));
 
-/** Keeps a number from the server fresh while the app is open. */
-function useCount(path: string, refreshOn: string, enabled: boolean) {
+interface Counts { messages: number; notifications: number; requests: number }
+const NONE: Counts = { messages: 0, notifications: 0, requests: 0 };
+const CountsContext = createContext<Counts>(NONE);
+
+/**
+ * One request keeps every red number fresh, however many parts of the screen show one.
+ * It runs each minute, on moving between pages and on coming back to the app.
+ */
+export function CountsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
-  const [count, setCount] = useState(0);
+  const [counts, setCounts] = useState(NONE);
 
   useEffect(() => {
-    if (!enabled) return setCount(0);
-    const check = () => api<{ count: number }>(path).then((r) => setCount(r.count ?? 0)).catch(() => {});
+    if (!user) return setCounts(NONE);
+    let current = true;
+    const check = () => api<Counts>('/notifications/counts')
+      .then((r) => { if (current) setCounts({ ...NONE, ...r }); }).catch(() => {});
+    const ifShown = () => { if (!document.hidden) check(); };
     check();
-    const timer = setInterval(() => { if (!document.hidden) check(); }, 20000);
-    const onShow = () => { if (!document.hidden) check(); }; // coming back to the app
-    window.addEventListener(refreshOn, check);
-    document.addEventListener('visibilitychange', onShow);
+    const timer = setInterval(ifShown, 60000);
+    window.addEventListener(CHANGED, check);
+    window.addEventListener(SEEN, check);
+    document.addEventListener('visibilitychange', ifShown);
     return () => {
+      current = false;
       clearInterval(timer);
-      window.removeEventListener(refreshOn, check);
-      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener(CHANGED, check);
+      window.removeEventListener(SEEN, check);
+      document.removeEventListener('visibilitychange', ifShown);
     };
-  }, [path, refreshOn, enabled, user?.id, pathname]);
+  }, [user?.id, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return count;
+  return createElement(CountsContext.Provider, { value: counts }, children);
 }
 
+export const useUnreadMessages = () => useContext(CountsContext).messages;
+export const useUnreadNotifications = () => useContext(CountsContext).notifications;
 /** How many booking requests are waiting for the logged-in owner's answer. */
-export function usePendingRequests() {
-  const { user } = useAuth();
-  return useCount('/bookings/pending-count', CHANGED, user?.role === 'OWNER' || user?.role === 'ADMIN');
-}
-
-export function useUnreadNotifications() {
-  const { user } = useAuth();
-  return useCount('/notifications/unread', SEEN, Boolean(user));
-}
+export const usePendingRequests = () => useContext(CountsContext).requests;

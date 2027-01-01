@@ -42,6 +42,7 @@ router.get('/received', requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, 
   const items = await prisma.inquiry.findMany({
     where,
     orderBy: { createdAt: 'desc' },
+    take: 200,
     include: {
       property: { select: { id: true, title: true } },
       user: { select: { id: true, name: true, phone: true, email: true } },

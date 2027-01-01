@@ -8,6 +8,7 @@ import { uploadLimit } from '../../middleware/limits';
 import { upload } from '../../middleware/upload';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/AppError';
+import { openAndRecent } from '../../utils/lists';
 import { notify } from '../../utils/notify';
 
 const router = Router();
@@ -22,7 +23,10 @@ const include = {
 router.get('/', asyncHandler(async (req, res) => {
   const me = req.user!;
   const where = me.role === 'ADMIN' ? {} : { OR: [{ userId: me.id }, { property: { ownerId: me.id } }] };
-  const items = await prisma.maintenanceRequest.findMany({ where, orderBy: { createdAt: 'desc' }, include });
+  const items = await openAndRecent(
+    () => prisma.maintenanceRequest.findMany({ where: { ...where, status: { not: 'DONE' } }, include }),
+    (take) => prisma.maintenanceRequest.findMany({ where: { ...where, status: 'DONE' }, orderBy: { createdAt: 'desc' }, take, include }),
+  );
   res.json({ items });
 }));
 

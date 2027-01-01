@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import BookingAlert from '@/components/BookingAlert';
@@ -34,13 +34,20 @@ export default function HomePage() {
   const [items, setItems] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const search = useRef(''); // the filters behind the houses now on screen
+
+  const load = (filters: string, n: number) =>
+    api<{ items: PropertySummary[]; pages?: number }>(`/properties?${filters}&page=${n}`);
 
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const params = new URLSearchParams({ limit: '50', rentPeriod: period });
+        const params = new URLSearchParams({ limit: '24', rentPeriod: period });
         if (q.trim()) params.set('q', q.trim());
         if (type) params.set('type', type);
         if (region) params.set('city', region);
@@ -48,8 +55,10 @@ export default function HomePage() {
         if (minPrice) params.set('minPrice', minPrice);
         if (maxPrice) params.set('maxPrice', maxPrice);
         if (rooms) params.set('rooms', rooms);
-        const r = await api<{ items: PropertySummary[] }>('/properties?' + params.toString());
-        if (!cancelled) { setItems(r.items); setError(''); }
+        const filters = params.toString();
+        search.current = filters;
+        const r = await load(filters, 1);
+        if (!cancelled) { setItems(r.items); setPage(1); setPages(r.pages ?? 1); setError(''); }
       } catch (e) {
         if (!cancelled) setError(errorMessage(e));
       } finally {
@@ -58,6 +67,18 @@ export default function HomePage() {
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [q, type, region, area, minPrice, maxPrice, rooms, period]);
+
+  const more = async () => {
+    const filters = search.current;
+    setLoadingMore(true);
+    try {
+      const r = await load(filters, page + 1);
+      if (search.current !== filters) return; // the search changed while this was loading
+      setItems((old) => [...old, ...r.items.filter((x) => !old.some((y) => y.id === x.id))]);
+      setPage(page + 1); setPages(r.pages ?? 1); setError('');
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setLoadingMore(false); }
+  };
 
   const chip = (active: boolean) =>
     `shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active ? 'bg-[#1d1d1f] text-white' : 'bg-white text-neutral-600'}`;
@@ -241,6 +262,12 @@ export default function HomePage() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 90}><PropertyCard p={p} /></Reveal>)}
           </div>
+        )}
+        {!error && !loading && page < pages && (
+          <button type="button" onClick={more} disabled={loadingMore}
+            className="mx-auto mt-6 block rounded-full border border-black/10 bg-white px-6 py-2.5 text-sm font-medium disabled:opacity-60">
+            {loadingMore ? t('loading') : t('loadMore')}
+          </button>
         )}
       </div>
 

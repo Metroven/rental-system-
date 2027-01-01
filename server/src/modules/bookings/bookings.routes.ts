@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireVerified } from '../../middleware/verified';
+import { openAndRecent } from '../../utils/lists';
 import { notify } from '../../utils/notify';
 import { AppError } from '../../utils/AppError';
 
@@ -21,6 +23,11 @@ const include = {
   property: { select: { id: true, title: true, area: true, city: true, status: true, rentPeriod: true, ownerId: true } },
   user: { select: { id: true, name: true, phone: true, email: true } },
 } as const;
+
+const list = (where: Prisma.BookingWhereInput) => openAndRecent(
+  () => prisma.booking.findMany({ where: { ...where, status: 'PENDING' }, include }),
+  (take) => prisma.booking.findMany({ where: { ...where, status: { not: 'PENDING' } }, orderBy: { createdAt: 'desc' }, take, include }),
+);
 
 // A tenant asks to rent a house from a given date.
 router.post('/', requireVerified, asyncHandler(async (req, res) => {
@@ -60,9 +67,7 @@ router.post('/', requireVerified, asyncHandler(async (req, res) => {
 
 // Requests I have sent
 router.get('/mine', asyncHandler(async (req, res) => {
-  const items = await prisma.booking.findMany({
-    where: { userId: req.user!.id }, orderBy: { createdAt: 'desc' }, include,
-  });
+  const items = await list({ userId: req.user!.id });
   res.json({ items });
 }));
 
@@ -75,7 +80,7 @@ router.get('/pending-count', asyncHandler(async (req, res) => {
 // Requests for my houses (admin sees all)
 router.get('/received', requireRole('OWNER', 'ADMIN'), asyncHandler(async (req, res) => {
   const where = req.user!.role === 'ADMIN' ? {} : { property: { ownerId: req.user!.id } };
-  const items = await prisma.booking.findMany({ where, orderBy: { createdAt: 'desc' }, include });
+  const items = await list(where);
   res.json({ items });
 }));
 
